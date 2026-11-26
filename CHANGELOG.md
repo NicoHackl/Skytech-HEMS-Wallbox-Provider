@@ -18,6 +18,10 @@ Einträge werden aus **Nutzersicht** formuliert.
 
 ## Unveröffentlicht
 
+### Dokumentation — 26.11.2026
+
+- Direktbetrieb ohne EVMS und geplante Vermittlung über EVMS erläutert. Der Vertragsentwurf berücksichtigt Gastladung und unterschiedliche Erkennungsmerkmale.
+
 ### Hinzugefügt — 20.10.2026
 
 - **Neuer Sensor „Wallbox-Provider-Schnittstelle“** (`sensor.wallbox_provider_schnittstelle`, nur

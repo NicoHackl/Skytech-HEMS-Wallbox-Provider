@@ -1,6 +1,6 @@
 # EVMS: Plan und offene Punkte für den Wallbox-Provider
 
-**Stand: 21.10.2026. Dokumentationsablage im Wallbox-Provider vom Nutzer bestätigt.**
+**Planungsstand 26.11.2026.**
 
 Skytech EVMS erhält ein eigenes Repository. Die vollständige, projektübergreifende
 Planung liegt dort; diese Seite ist der Einstieg für die Provider-Arbeit.
@@ -19,6 +19,24 @@ HEMS teilt Wattbudgets zu. Der Provider soll Watt in zulässigen Ladestrom und P
 umsetzen. Ein physischer Anschluss hat genau einen Befehlsgeber; keine parallele
 Direkt- und EVMS-Steuerung. Der Battery-Provider ist für diese Erweiterung keine Gegenstelle.
 
+## Mit und ohne Fahrzeugverwaltung
+
+**Mit EVMS** verknüpft der Betreiber den virtuellen HEMS-Ladepunkt mit einem
+physischen Provider-Anschluss. EVMS ordnet für den aktuellen Vorgang ein Fahrzeug
+zu oder lässt im freien Modus einen Gast laden. Ein virtueller Fahrzeugplatz
+trägt die Helfer und kann zeitlich nacheinander verschiedenen realen Autos
+zugeordnet sein. Ob Priorität und Plan vom Ladepunkt oder vom Fahrzeug kommen,
+ändert den Befehlsweg zum Provider nicht. Der Provider liefert Messungen,
+Anschlussstatus und verfügbare Erkennungsmerkmale. So kann EVMS gemessene
+Energie je Vorgang, Fahrzeug, Gastkennung und Ladepunkt auswerten.
+
+**Ohne EVMS** ist die direkte HEMS-Steuerung in Ampere in beiden Projekten
+implementiert. Der Betreiber hinterlegt das HEMS-Gerätepräfix im Provider und
+wählt die HEMS-Steuerung. Der Provider liest die HEMS-Helfer und prüft das
+HEMS-Lebenszeichen. Auch der geplante direkte Wattbetrieb kommt ohne EVMS aus.
+HEMS ist dafür vorbereitet, die Umsetzung im Provider und die Hardwareabnahme
+stehen aus. Die Konfigurationsbeispiele stehen im Ampere-Vertrag unten.
+
 ## Verträge
 
 | Verbindung | Datei | Stand |
@@ -26,7 +44,7 @@ Direkt- und EVMS-Steuerung. Der Battery-Provider ist für diese Erweiterung kein
 | HEMS → Provider, bisher | [Ampere-Vertrag 2.1](../contract/contract_hems_wallbox_provider/contract_hems_wallbox_provider.md) | Software implementiert, Hardware offen |
 | HEMS → Provider, neu | [Watt-Vertrag](../contract/contract_hems_wallbox_provider/watt_contract.md) | HEMS implementiert, Provider noch Entwurf |
 | HEMS-Wattprotokoll | [Protokoll 1](../contract/contract_hems_wallbox_provider/charging_protocol.md) | Rückmeldungen und Zuordnungsbestätigung spezifiziert |
-| EVMS ↔ Provider | [Vertrag 0.1](../contract/contract_evms_wallbox_provider/contract_evms_wallbox_provider.md) | Beidseitiger Entwurf |
+| EVMS ↔ Provider | [Vertrag 0.2](../contract/contract_evms_wallbox_provider/contract_evms_wallbox_provider.md) | Beidseitiger Entwurf |
 
 Die Kopien liegen jeweils identisch in den beteiligten Repositories. Data Insight
 und HEMS–EVMS sind im [EVMS-Vertragsindex](https://github.com/NicoHackl/Skytech-EVMS/blob/agent/main/contract/README.md) erreichbar.
@@ -47,10 +65,7 @@ und HEMS–EVMS sind im [EVMS-Vertragsindex](https://github.com/NicoHackl/Skytec
 
 Das go-e-Gerät ist noch nicht vorhanden. Sein Verhalten ist nicht bestätigt.
 RFID soll nur der externen Zuordnung dienen und keine eigene go-e-Zugangssperre
-voraussetzen. Ein EVMS-Modus „unbekanntes Fahrzeug“ ist vorerst ausgeschlossen.
-Das Ladezielmodell (dauerhaft je Auto oder anders), Scan-Zuordnungsfenster,
-Sitzungsgrenzen, Auswertungsumfang, gemeinsame Anschlusslimits und Wiederanlauf
-sind vor finaler Implementierung mit dem Nutzer zu klären.
-
-Der aktuelle Provider bleibt beim bestehenden Ampere-Betrieb. Ein neuer HEMS-Weg
-allein ist keine kompatible Providerumstellung und keine Hardwarefreigabe.
+voraussetzen. Ob das Gerät beim Anstecken eine über Vorgänge und Ladepunkte hinweg
+wiedererkennbare Fahrzeugkennung liefert, ist ebenfalls zu prüfen. Bei einem
+geteilten RFID-Chip bleibt die Fahrzeugidentität ohne weitere Zuordnung offen.
+Scanfenster, Sitzungsgrenzen, Wiederanlauf und das konkrete Feldschema sind offen.

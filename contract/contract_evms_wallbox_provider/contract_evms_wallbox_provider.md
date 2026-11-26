@@ -1,6 +1,6 @@
 # Vertrag: Skytech EVMS ↔ Skytech HEMS Wallbox Provider
 
-**Version: 0.1 — 21.10.2026. Status: Entwurf auf beiden Seiten, Hardware offen.**
+**Version: 0.2 — 26.11.2026. Status: Entwurf auf beiden Seiten, Hardware offen.**
 
 ## Verantwortung
 
@@ -32,7 +32,14 @@ mit einem fertigen EVMS–Provider-Protokoll verwechseln.
   verhindern; ein geräteseitiger Watchdog ist an Hardware zu klären.
 - Strom-/Phasenwahl bleibt innerhalb des Wattbudgets und aller wirksamen Grenzen.
   Phasenwechselverfahren, Toleranz und Timings sind Hardware-Abnahmepunkte.
-- Kein Betrieb mit unbekanntem Fahrzeug. Keine geratenen Zuordnungen nach Neustart.
+- EVMS entscheidet über die Zulassung bekannter Fahrzeuge oder den freien Modus.
+  Auch bei Gastladung ohne Fahrzeugkennung ist das Budget an den aktuellen
+  Anschlussvorgang gebunden. Nach Neustart muss diese Zuordnung frisch bestätigt sein.
+- Der Provider meldet verfügbare Erkennungsmerkmale mit ihrer Herkunft. Ob die
+  Wallbox eine über Anschlüsse hinweg wiedererkennbare Fahrzeugkennung liefert,
+  ist an Hardware zu prüfen. Fahrzeugplätze, RFID-Zuordnungen und die Wahl der
+  betrieblichen Regelungswerte verwaltet EVMS zusammen mit dem HEMS-Ladepunkt.
+  Der Provider empfängt über den gewählten Befehlsweg ein einziges Wattbudget.
 
 ## RFID zur externen Verarbeitung
 
