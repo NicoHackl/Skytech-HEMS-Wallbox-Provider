@@ -1,6 +1,6 @@
 # Vertrag: Skytech EVMS ↔ Skytech HEMS Wallbox Provider
 
-**Version: 0.2 — 26.11.2026. Status: Entwurf auf beiden Seiten, Hardware offen.**
+**Version: 0.3 — 06.12.2026. Status: Entwurf auf beiden Seiten, Hardware offen.**
 
 ## Verantwortung
 
@@ -54,6 +54,11 @@ Beim Start keinen restaurierten Kartenwert als Ereignis ausgeben. Empfangszeit u
 Geräte-Lesezeit unterscheiden; ein erst später abgefragter Wert beweist keine neue Lesung.
 Verpasste Scans durch Polling sind als Grenze zu prüfen.
 
+Die Zuordnung eines Scans zum Ladevorgang bewertet EVMS. Ein Scan zählt, wenn er
+bis zu 2 Minuten vor dem Anstecken oder zu einem beliebigen Zeitpunkt bis zum
+Abstecken erfolgt. Die Frist ist im EVMS einstellbar und wird an der Hardware
+bestätigt. Der Provider muss Scans daher auch ohne angestecktes Fahrzeug melden.
+
 Modbus `RFID_CARD` dokumentiert die letzte UID, aber keinen Ereigniszähler.
 Die lokale API listet `lri`, `lrr` und `rde`; Firmwareunterstützung, Zugriffsbedingungen
 und Nebenwirkungen sind offen. Kartenfreigabe (`UNLOCKED_BY`) ist etwas anderes als UID.
@@ -65,4 +70,4 @@ Quellen, geprüft am 21.10.2026:
 - [go-e Zugangskontrolle](https://go-e.com/de-de/support/faqs)
 
 Offen: Modell/Firmware, Scans im offenen Modus, bekannte/nicht angelernte Karten,
-Laden während Scan, gleicher Chip erneut, Reset bei Neustart, Transport und Scanfenster.
+Laden während Scan, gleicher Chip erneut, Reset bei Neustart, Transport und Scan ohne angestecktes Fahrzeug.

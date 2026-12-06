@@ -85,4 +85,4 @@ RFID soll nur der externen Zuordnung dienen und keine eigene go-e-Zugangssperre
 voraussetzen. Ob das Gerät beim Anstecken eine über Vorgänge und Ladepunkte hinweg
 wiedererkennbare Fahrzeugkennung liefert, ist ebenfalls zu prüfen. Bei einem
 geteilten RFID-Chip bleibt die Fahrzeugidentität ohne weitere Zuordnung offen.
-Scanfenster, Sitzungsgrenzen, Wiederanlauf und das konkrete Feldschema sind offen.
+Scanfenster und Sitzungsgrenzen sind im [EVMS-Vertrag](../contract/contract_evms_wallbox_provider/contract_evms_wallbox_provider.md) festgelegt. Wiederanlauf und das konkrete Feldschema sind offen.
