@@ -1,6 +1,6 @@
 # EVMS: Plan und offene Punkte für den Wallbox-Provider
 
-**Planungsstand 26.11.2026.**
+**Planungsstand 06.12.2026.**
 
 Skytech EVMS erhält ein eigenes Repository. Die vollständige, projektübergreifende
 Planung liegt dort; diese Seite ist der Einstieg für die Provider-Arbeit.
@@ -36,6 +36,23 @@ wählt die HEMS-Steuerung. Der Provider liest die HEMS-Helfer und prüft das
 HEMS-Lebenszeichen. Auch der geplante direkte Wattbetrieb kommt ohne EVMS aus.
 HEMS ist dafür vorbereitet, die Umsetzung im Provider und die Hardwareabnahme
 stehen aus. Die Konfigurationsbeispiele stehen im Ampere-Vertrag unten.
+
+## Sollzustand und Abnahme der Watt-Ansteuerung
+
+Für „Überschuss“ und „Schnell“ erhält der Provider über den konfigurierten Weg
+ein gültiges Wattbudget. Er setzt eine zulässige Kombination aus Strom und
+Phasen innerhalb dieses Budgets und der Gerätegrenzen um. Zurück meldet er
+gemessene Leistung, Energie, Verbindung und aktuell nutzbare Grenzen. Die
+Reservierung für andere Verbraucher berechnet HEMS anhand des Sollwerts.
+Beim Wechsel auf „Schnell“ kann HEMS die Ladepunkt-Mindestauszeit überspringen.
+Für die reale Wallbox gelten die technischen Schutzzeiten weiterhin.
+
+Zur Freigabe am konkreten Modell prüfen: Welche Kombination bleibt bei einem
+Budget zwischen zwei Ladestufen darunter? Wann darf ein Phasenwechsel erfolgen?
+Welche Meldung belegt einen neuen Scan, eine Trennung oder einen Zählerreset?
+Bei einem Verbindungsverlust prüfen, ob das Gerät einen Stopp noch empfangen
+kann oder ein geräteseitiger Watchdog greift. Ergebnisse mit Modell und Firmware
+festhalten und daraus mit EVMS das Feldschema und die Gültigkeitsfristen ableiten.
 
 ## Verträge
 

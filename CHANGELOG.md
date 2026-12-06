@@ -18,6 +18,10 @@ Einträge werden aus **Nutzersicht** formuliert.
 
 ## Unveröffentlicht
 
+### Dokumentation — 06.12.2026
+
+- Sollzustand der Watt-Ansteuerung und Prüfungen zu Ladestufen, RFID, Zähler und Ausfallverhalten ergänzt.
+
 ### Dokumentation — 26.11.2026
 
 - Direktbetrieb ohne EVMS und geplante Vermittlung über EVMS erläutert. Der Vertragsentwurf berücksichtigt Gastladung und unterschiedliche Erkennungsmerkmale.
