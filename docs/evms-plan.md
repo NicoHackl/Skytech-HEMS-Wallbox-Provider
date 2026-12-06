@@ -105,3 +105,11 @@ Offen und vom Provider zu klären (mit EVMS F-11 und der Hardware-Abnahme):
 5. **Istleistung:** Quelle (Leistungsmessung der Wallbox oder Strom × Spannung),
    Abweichung bei Fahrzeugen, die weniger als den Sollstrom ziehen, Mittelung und
    Aktualisierungsrate.
+
+### Zählerstand für Herkunft und Kosten
+
+Seit 06.12.2026 sieht das Watt-Ladeprotokoll das optionale Feld `<prefix>_energie_wh` vor:
+gemessener Zählerstand der Ladeenergie in Wh, nie geschätzt. Der Provider soll es aus dem
+Energiezähler der Wallbox liefern (bei der go-e Gesamtenergie), im EVMS-Weg an EVMS, das es
+durchreicht. Ohne das Feld kann Data Insight die Herkunft der Ladeenergie nicht bestimmen.
+Bei der Hardware-Abnahme prüfen: Auflösung, Verhalten bei Neustart und Reset.
