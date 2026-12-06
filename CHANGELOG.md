@@ -10,6 +10,7 @@ Einträge werden aus **Nutzersicht** formuliert.
 
 ## EVMS-Vorbereitung — 06.12.2026
 
+- Umrechnung Watt → Strom/Phasen und Ermittlung der Istleistung als offenen Punkt des Providers festgehalten; HEMS und EVMS geben nur Watt vor.
 - Vertrag EVMS-Provider 0.3: EVMS bewertet das Scanfenster (2 Minuten vor dem Anstecken bis zum Abstecken); der Provider soll Scans auch ohne angestecktes Fahrzeug melden. Reiner Entwurf, gemeinsam mit Skytech-EVMS.
 
 ## EVMS-Vorbereitung — 21.10.2026

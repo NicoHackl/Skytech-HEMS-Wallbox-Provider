@@ -61,7 +61,7 @@ festhalten und daraus mit EVMS das Feldschema und die Gültigkeitsfristen ableit
 | HEMS → Provider, bisher | [Ampere-Vertrag 2.1](../contract/contract_hems_wallbox_provider/contract_hems_wallbox_provider.md) | Software implementiert, Hardware offen |
 | HEMS → Provider, neu | [Watt-Vertrag](../contract/contract_hems_wallbox_provider/watt_contract.md) | HEMS implementiert, Provider noch Entwurf |
 | HEMS-Wattprotokoll | [Protokoll 1](../contract/contract_hems_wallbox_provider/charging_protocol.md) | Rückmeldungen und Zuordnungsbestätigung spezifiziert |
-| EVMS ↔ Provider | [Vertrag 0.2](../contract/contract_evms_wallbox_provider/contract_evms_wallbox_provider.md) | Beidseitiger Entwurf |
+| EVMS ↔ Provider | [Vertrag 0.3](../contract/contract_evms_wallbox_provider/contract_evms_wallbox_provider.md) | Beidseitiger Entwurf |
 
 Die Kopien liegen jeweils identisch in den beteiligten Repositories. Data Insight
 und HEMS–EVMS sind im [EVMS-Vertragsindex](https://github.com/NicoHackl/Skytech-EVMS/blob/agent/main/contract/README.md) erreichbar.
@@ -86,3 +86,22 @@ voraussetzen. Ob das Gerät beim Anstecken eine über Vorgänge und Ladepunkte h
 wiedererkennbare Fahrzeugkennung liefert, ist ebenfalls zu prüfen. Bei einem
 geteilten RFID-Chip bleibt die Fahrzeugidentität ohne weitere Zuordnung offen.
 Scanfenster und Sitzungsgrenzen sind im [EVMS-Vertrag](../contract/contract_evms_wallbox_provider/contract_evms_wallbox_provider.md) festgelegt. Wiederanlauf und das konkrete Feldschema sind offen.
+
+### Offener Punkt: Umrechnung Watt ↔ Strom/Phasen und Istleistung
+
+Festgelegt am 06.12.2026: Die gesamte Umrechnungs- und Ermittlungslogik liegt beim
+Wallbox-Provider. HEMS und EVMS geben nur Watt vor und rechnen weder Ampere noch
+Phasen. Bei eigener HA-Automation übernimmt diese die Rolle des Providers.
+
+Offen und vom Provider zu klären (mit EVMS F-11 und der Hardware-Abnahme):
+
+1. **Watt → Ampere/Phasen:** größte zulässige Kombination innerhalb des Budgets,
+   nie aufrunden; Verhalten bei Budget zwischen zwei Ladestufen.
+2. **Spannung:** gemessen je Phase oder fester Wert (230 V); Rückfall bei fehlender Messung.
+3. **Phasenwechsel:** Schwellen, Hysterese, Mindestzeit zwischen Wechseln,
+   Verhalten des Fahrzeugs während der Umschaltung.
+4. **Gemeldete Grenzen:** wie `<prefix>_minimum_w`/`_maximum_w` aus aktueller
+   Phasenlage, Umschaltsperre und Mindeststrom abgeleitet werden.
+5. **Istleistung:** Quelle (Leistungsmessung der Wallbox oder Strom × Spannung),
+   Abweichung bei Fahrzeugen, die weniger als den Sollstrom ziehen, Mittelung und
+   Aktualisierungsrate.
