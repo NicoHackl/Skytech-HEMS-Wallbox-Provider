@@ -141,11 +141,14 @@ async def test_wechsel_des_befehlsgebers_neue_zuordnung(hass: HomeAssistant, mon
     assert control.status == "keine_bestaetigung"
 
 
-async def test_ampere_weg_ohne_protokollfelder(hass: HomeAssistant, monkeypatch) -> None:
+async def test_eintrag_ohne_befehlsweg_meldet_nach_protokoll(
+    hass: HomeAssistant, monkeypatch
+) -> None:
+    """Einträge aus der Zeit des Ampere-Wegs laufen als hems_watt (D-009)."""
     await setup_entry(hass, monkeypatch)
     attrs = hass.states.get(INTERFACE_ENTITY_ID).attributes
-    assert "ladevertrag_version" not in attrs
-    assert f"{PREFIX}_zuordnung_id" not in attrs
+    assert attrs["ladevertrag_version"] == 1
+    assert attrs[f"{PREFIX}_befehlsweg"] == "hems_watt"
 
 
 # ---- evms ----

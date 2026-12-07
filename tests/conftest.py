@@ -25,8 +25,7 @@ from custom_components.wallbox_provider.const import (
 from custom_components.wallbox_provider.models import WallboxState
 
 PREFIX = "wallbox"
-CURRENT_ENTITY = f"input_number.ems_{PREFIX}_anforderung_leistung_a"
-PHASE_ENTITY = f"input_number.ems_{PREFIX}_anzahl_phase"
+WATT_ENTITY = f"input_number.ems_{PREFIX}_anforderung_leistung_w"
 STATUS_ENTITY = "sensor.hems_schnittstelle"
 
 
@@ -142,31 +141,55 @@ async def setup_entry(
 
 
 _counter = 0
+_ladeziele: dict = {}
 
 
-async def hems_zyklus(hass: HomeAssistant, interval_s: float = 30) -> None:
+async def hems_zyklus(hass: HomeAssistant, interval_s: float = 30,
+                      ladeziele: dict | None = None) -> None:
     """Einen SkytechHEMS-Zyklus simulieren: `sensor.hems_schnittstelle` ändert seinen Zähler.
 
-    State ist die Präfixliste der HEMS-Speicher (HEMS D-069) und bleibt gleich.
+    State ist die Präfixliste der HEMS-Speicher (HEMS D-069) und bleibt gleich. `ladeziele`
+    bleibt wie im echten HEMS von Zyklus zu Zyklus stehen, bis es neu gesetzt wird.
     """
-    global _counter
+    global _counter, _ladeziele
     _counter += 1
+    if ladeziele is not None:
+        _ladeziele = ladeziele
     hass.states.async_set(
         STATUS_ENTITY,
         "acspeicher1",
-        {"zyklus_zaehler": _counter, "zyklus_intervall_s": interval_s},
+        {"zyklus_zaehler": _counter, "zyklus_intervall_s": interval_s,
+         "ladevertrag_version": 1, "ladeziele": _ladeziele},
     )
     await hass.async_block_till_done()
 
 
-async def set_hems(hass: HomeAssistant, current: str | None, phases: str | None = "1") -> None:
-    """HEMS-Reihenfolge: Phase vor Strom."""
-    if phases is not None:
-        hass.states.async_set(PHASE_ENTITY, phases)
-        await hass.async_block_till_done()
-    if current is not None:
-        hass.states.async_set(CURRENT_ENTITY, current)
-        await hass.async_block_till_done()
+def budget_ziel(entry: MockConfigEntry, watt: float) -> dict:
+    """Bestätigung des HEMS für die aktuelle Zuordnung der Wallbox."""
+    return {PREFIX: {"anbindung": "wallbox_provider", "leistung_w": watt,
+                     "zuordnung_id": entry.runtime_data.control.assignment}}
+
+
+async def set_budget(hass: HomeAssistant, entry: MockConfigEntry, watt: str | float,
+                     confirmed: float | None = None) -> None:
+    """HEMS schreibt Watt-Helfer und Bestätigung im selben Zyklus (beide vor der Auswertung)."""
+    global _counter, _ladeziele
+    hass.states.async_set(WATT_ENTITY, str(watt))
+    _counter += 1
+    _ladeziele = budget_ziel(entry, float(watt) if confirmed is None else confirmed)
+    hass.states.async_set(
+        STATUS_ENTITY, "acspeicher1",
+        {"zyklus_zaehler": _counter, "zyklus_intervall_s": 30,
+         "ladevertrag_version": 1, "ladeziele": _ladeziele},
+    )
+    await hass.async_block_till_done()
+
+
+@pytest.fixture(autouse=True)
+def _reset_ladeziele():
+    global _ladeziele
+    _ladeziele = {}
+    yield
 
 
 def entity_ids_by_key(hass: HomeAssistant, entry: MockConfigEntry) -> dict[str, str]:

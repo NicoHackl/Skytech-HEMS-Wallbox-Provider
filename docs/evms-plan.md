@@ -30,12 +30,11 @@ zugeordnet sein. Ob Priorität und Plan vom Ladepunkt oder vom Fahrzeug kommen,
 Anschlussstatus und verfügbare Erkennungsmerkmale. So kann EVMS gemessene
 Energie je Vorgang, Fahrzeug, Gastkennung und Ladepunkt auswerten.
 
-**Ohne EVMS** ist die direkte HEMS-Steuerung in Ampere in beiden Projekten
-implementiert. Der Betreiber hinterlegt das HEMS-Gerätepräfix im Provider und
-wählt die HEMS-Steuerung. Der Provider liest die HEMS-Helfer und prüft das
-HEMS-Lebenszeichen. Auch der geplante direkte Wattbetrieb kommt ohne EVMS aus.
-HEMS ist dafür vorbereitet, die Umsetzung im Provider und die Hardwareabnahme
-stehen aus. Die Konfigurationsbeispiele stehen im Ampere-Vertrag unten.
+**Ohne EVMS** steuert das HEMS die Wallbox direkt in Watt (Befehlsweg `hems_watt`,
+seit 07.12.2026 in beiden Projekten implementiert, Hardware offen). Der Betreiber
+hinterlegt das HEMS-Gerätepräfix im Provider. Der Provider liest den Watt-Helfer,
+prüft Bestätigung und Lebenszeichen und setzt das Budget in Strom und Phasen um.
+Die direkte Ampere-Steuerung ist entfallen (D-009).
 
 ## Sollzustand und Abnahme der Watt-Ansteuerung
 
@@ -58,7 +57,7 @@ festhalten und daraus mit EVMS das Feldschema und die Gültigkeitsfristen ableit
 
 | Verbindung | Datei | Stand |
 |---|---|---|
-| HEMS → Provider, bisher | [Ampere-Vertrag 2.1](../contract/contract_hems_wallbox_provider/contract_hems_wallbox_provider.md) | Veraltet seit 07.12.2026, entfällt mit P4 |
+| HEMS → Provider, bisher | [Ampere-Vertrag](../contract/contract_hems_wallbox_provider/contract_hems_wallbox_provider.md) | Entfallen seit 07.12.2026 (3.0); nur Lebenszeichen, Schnittstelle und Betriebsart gelten weiter |
 | HEMS → Provider, neu | [Watt-Vertrag](../contract/contract_hems_wallbox_provider/watt_contract.md) | HEMS und Provider implementiert (D-008), Hardware offen |
 | HEMS-Wattprotokoll | [Protokoll 1](../contract/contract_hems_wallbox_provider/charging_protocol.md) | Rückmeldungen und Zuordnungsbestätigung spezifiziert |
 | EVMS ↔ Provider | [Vertrag 0.4](../contract/contract_evms_wallbox_provider/contract_evms_wallbox_provider.md) | Provider implementiert (ohne RFID), EVMS Entwurf |
@@ -74,7 +73,7 @@ und HEMS–EVMS sind im [EVMS-Vertragsindex](https://github.com/NicoHackl/Skytec
 3. Entscheiden, ob Modbus genügt oder die lokale API für Scan-Zeitpunkt/UID nötig ist.
    Keine alte UID als neuen Scan behandeln, führende Nullen und UID-Länge erhalten.
 4. Wattumsetzung, Phasenwechsel und Grenzen (seit 07.12.2026 in Software, D-008) an der
-   Hardware prüfen; danach die Ampere-Brücke (Vertrag 2.1) entfernen (HEMS D-074).
+   Hardware prüfen. Die Ampere-Brücke ist seit 07.12.2026 entfernt (D-009, HEMS D-074).
 5. RFID-Scan in `<prefix>_rfid_scan` veröffentlichen, sobald das Geräteverhalten geklärt ist.
 6. Zusammen mit EVMS und Data Insight die vollständigen Ladeabläufe und Historie prüfen.
 7. [Hardware-Abnahme](hardware-abnahme.md) abschließen, dann gemeinsame Migration freigeben.

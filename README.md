@@ -21,9 +21,10 @@ Unterstützt: **go-e Charger Gemini** über lokales Modbus TCP (Firmware ab 55.6
 
 ## Mit SkytechHEMS
 
-Die Wallbox wird im HEMS als `class: controllable` im Ampere-Modus eingetragen; Beispiel und alle
-gemeinsamen Regeln stehen im
-[Vertrag](contract/contract_hems_wallbox_provider/contract_hems_wallbox_provider.md).
+Die Wallbox wird im HEMS als `class: wallbox` mit `charging_backend: wallbox_provider`
+eingetragen und gibt ein Ladebudget in Watt vor; im Provider gilt der Befehlsweg
+„SkytechHEMS in Watt“. Gemeinsame Regeln:
+[Watt-Ladeprotokoll](contract/contract_hems_wallbox_provider/charging_protocol.md).
 
 - Schalter **HEMS Steuerung**: an = das HEMS steuert, aus = manuell über *Manueller Ladestrom*
   und *Manuelle Phasenanzahl*.
@@ -37,7 +38,8 @@ Weitere Doku: [docs/README.md](docs/README.md).
 Die [Watt-Anbindung](contract/contract_hems_wallbox_provider/watt_contract.md) und
 [EVMS-/RFID-Schnittstelle](contract/contract_evms_wallbox_provider/contract_evms_wallbox_provider.md)
 sind seit 07.12.2026 in Software umgesetzt: beim Einrichten den Befehlsweg „SkytechHEMS in
-Watt“ oder „Skytech EVMS“ wählen. Bestehende Wallboxen bleiben im Ampere-Betrieb (veraltet).
+Watt“ oder „Skytech EVMS“ wählen. Den Ampere-Betrieb gibt es nicht mehr; ältere Wallboxen laufen
+als „SkytechHEMS in Watt“, der Befehlsweg ist in den Optionen umstellbar.
 RFID und die Abnahme folgen nach Lieferung der go-e.
 
 Einstieg für die weitere Arbeit: [EVMS-Plan und offene Punkte](docs/evms-plan.md).

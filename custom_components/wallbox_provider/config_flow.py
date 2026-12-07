@@ -184,6 +184,11 @@ class WallboxOptionsFlow(OptionsFlow):
         errors: dict[str, str] = {}
         options = self.config_entry.options
         has_hems = bool(self.config_entry.data.get(CONF_HEMS_ENTITY_PREFIX))
+        current_path = options.get(
+            CONF_CONTROL_PATH, self.config_entry.data.get(CONF_CONTROL_PATH)
+        )
+        if current_path not in CONTROL_PATHS:
+            current_path = CONTROL_PATH_HEMS_WATT  # Eintrag aus der Zeit vor D-009
 
         if user_input is not None:
             data: dict[str, Any] = {
@@ -198,6 +203,7 @@ class WallboxOptionsFlow(OptionsFlow):
                 ),
             }
             if has_hems:
+                data[CONF_CONTROL_PATH] = user_input.get(CONF_CONTROL_PATH, current_path)
                 data[CONF_HEMS_TIMEOUT_FACTOR] = _check_range(
                     user_input, CONF_HEMS_TIMEOUT_FACTOR, DEFAULT_TIMEOUT_FACTOR,
                     MIN_TIMEOUT_FACTOR, MAX_TIMEOUT_FACTOR, errors, "invalid_hems_timeout_factor",
@@ -220,6 +226,9 @@ class WallboxOptionsFlow(OptionsFlow):
             ): int,
         }
         if has_hems:
+            schema[vol.Required(CONF_CONTROL_PATH, default=current_path)] = (
+                _CONTROL_PATH_SELECTOR
+            )
             schema[
                 vol.Optional(
                     CONF_HEMS_TIMEOUT_FACTOR,

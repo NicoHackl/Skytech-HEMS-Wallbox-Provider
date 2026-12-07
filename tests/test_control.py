@@ -1,4 +1,8 @@
-"""Tests der Steuerung (hems_bridge.py) gegen den Vertrag HEMS ↔ Wallbox-Provider."""
+"""Tests der Steuerung (hems_bridge.py): Lebenszeichen, Befehlsfolge, Betriebsart im Watt-Weg.
+
+Umrechnung mit den Spannungen aus `make_state` (230/231/229 V): 6900 W = 10 A dreiphasig,
+2300 W = 10 A einphasig. Der Ampere-Weg entfällt (D-009).
+"""
 
 from __future__ import annotations
 
@@ -15,12 +19,11 @@ from custom_components.wallbox_provider.const import (
     PHASE_MODE_FIXED_3,
 )
 from tests.conftest import (
-    CURRENT_ENTITY,
-    PHASE_ENTITY,
     STATUS_ENTITY,
+    WATT_ENTITY,
     entity_ids_by_key,
     hems_zyklus,
-    set_hems,
+    set_budget,
     setup_entry,
 )
 
@@ -54,74 +57,81 @@ async def test_start_ohne_lebenszeichen_stoppt(hass: HomeAssistant, monkeypatch)
     entry, adapter = await setup_entry(hass, monkeypatch)
     assert adapter.calls == [("allow", False)]
     assert _control(entry).status == "kein_hems_lebenszeichen"
+    assert _control(entry).control_path == "hems_watt"  # Eintrag ohne Befehlsweg (vor D-009)
 
 
 async def test_alter_positiver_sollwert_beim_start_startet_nicht(
     hass: HomeAssistant, monkeypatch
 ) -> None:
-    hass.states.async_set(PHASE_ENTITY, "3")
-    hass.states.async_set(CURRENT_ENTITY, "10")
-    hass.states.async_set(STATUS_ENTITY, "", {"zyklus_zaehler": 57, "zyklus_intervall_s": 30})
+    hass.states.async_set(WATT_ENTITY, "6900")
+    hass.states.async_set(STATUS_ENTITY, "", {
+        "zyklus_zaehler": 57, "zyklus_intervall_s": 30, "ladevertrag_version": 1,
+        "ladeziele": {"wallbox": {"anbindung": "wallbox_provider", "leistung_w": 6900,
+                                  "zuordnung_id": "vom-letzten-prozess"}}})
     entry, adapter = await setup_entry(hass, monkeypatch)
     assert adapter.calls == [("allow", False)]
 
     adapter.calls.clear()
-    await hems_zyklus(hass)
-    assert adapter.calls == [("phases", 3), ("current", 10), ("allow", True)]
+    await hems_zyklus(hass)  # frisch, aber Bestätigung gilt einer alten Zuordnung
+    assert ("allow", True) not in adapter.calls
+    assert _control(entry).status == "keine_bestaetigung"
+
+    await set_budget(hass, entry, 6900)
+    assert adapter.calls[-3:] == [("phases", 3), ("current", 10), ("allow", True)]
     assert _control(entry).status == "hems"
 
 
-async def test_hems_sollwert_wird_durchgereicht(hass: HomeAssistant, monkeypatch) -> None:
+async def test_hems_budget_wird_umgesetzt(hass: HomeAssistant, monkeypatch) -> None:
     entry, adapter = await setup_entry(hass, monkeypatch)
     await hems_zyklus(hass)
     adapter.calls.clear()
 
-    await set_hems(hass, "10", "3")
+    await set_budget(hass, entry, 6900)
     assert adapter.calls[-3:] == [("phases", 3), ("current", 10), ("allow", True)]
     assert _control(entry).last_hems_current_a == 10
     assert _control(entry).last_hems_phases == 3
 
 
 async def test_phasenmodus_nur_bei_aenderung(hass: HomeAssistant, monkeypatch) -> None:
-    _entry, adapter = await setup_entry(hass, monkeypatch)
+    entry, adapter = await setup_entry(hass, monkeypatch)
     await hems_zyklus(hass)
-    await set_hems(hass, "10", "3")
+    await set_budget(hass, entry, 6900)
     adapter.calls.clear()
 
-    hass.states.async_set(CURRENT_ENTITY, "12")
-    await hass.async_block_till_done()
-    assert adapter.calls == [("current", 12), ("allow", True)]
+    await set_budget(hass, entry, 8280)
+    # HEMS schreibt erst den Helfer, dann die Bestätigung: dazwischen kurz Stopp (Vertrag).
+    assert adapter.calls[-2:] == [("current", 12), ("allow", True)]
+    assert ("phases", 3) not in adapter.calls
 
 
-async def test_null_ampere_nimmt_freigabe_zurueck(hass: HomeAssistant, monkeypatch) -> None:
-    _entry, adapter = await setup_entry(hass, monkeypatch)
+async def test_null_nimmt_freigabe_zurueck(hass: HomeAssistant, monkeypatch) -> None:
+    entry, adapter = await setup_entry(hass, monkeypatch)
     await hems_zyklus(hass)
-    await set_hems(hass, "10", "3")
+    await set_budget(hass, entry, 6900)
     adapter.calls.clear()
 
-    hass.states.async_set(CURRENT_ENTITY, "0")
+    hass.states.async_set(WATT_ENTITY, "0")  # Null im Helfer gilt sofort
     await hass.async_block_till_done()
     assert adapter.calls == [("allow", False)]
 
 
 @pytest.mark.parametrize(
-    ("current", "phases"),
-    [("3", "1"), ("-6", "1"), ("10.5", "1"), ("17", "1"), ("unavailable", "1"),
-     ("abc", "1"), ("10", "2"), ("10", "unknown")],
+    ("watt", "confirmed", "status"),
+    [("-6", -6.0, "ungueltiger_sollwert"), ("abc", 0.0, "ungueltiger_sollwert"),
+     ("unavailable", 0.0, "ungueltiger_sollwert"), ("6900", 2300.0, "keine_bestaetigung")],
 )
-async def test_ungueltiger_sollwert_stoppt(
-    hass: HomeAssistant, monkeypatch, current: str, phases: str
+async def test_ungueltiges_budget_stoppt(
+    hass: HomeAssistant, monkeypatch, watt: str, confirmed: float, status: str
 ) -> None:
     entry, adapter = await setup_entry(hass, monkeypatch)
     await hems_zyklus(hass)
-    await set_hems(hass, "10", "1")
+    await set_budget(hass, entry, 2300)
     adapter.calls.clear()
 
-    await set_hems(hass, current, phases)
+    await set_budget(hass, entry, watt, confirmed)
     assert adapter.calls[-1] == ("allow", False)
-    assert ("current", 10) not in adapter.calls
-    assert all(value not in (3, 17) for kind, value in adapter.calls if kind == "current")
-    assert _control(entry).status == "ungueltiger_sollwert"
+    assert ("allow", True) not in adapter.calls
+    assert _control(entry).status == status
 
 
 async def test_ausbleibendes_lebenszeichen_stoppt_und_kommt_zurueck(
@@ -129,7 +139,7 @@ async def test_ausbleibendes_lebenszeichen_stoppt_und_kommt_zurueck(
 ) -> None:
     entry, adapter = await setup_entry(hass, monkeypatch)
     await hems_zyklus(hass)
-    await set_hems(hass, "10", "3")
+    await set_budget(hass, entry, 6900)
     adapter.calls.clear()
 
     clock[0] += 91  # Frist 3 × 30 s
@@ -149,9 +159,9 @@ async def test_ausbleibendes_lebenszeichen_stoppt_und_kommt_zurueck(
 async def test_sollwert_wird_regelmaessig_neu_geschrieben(
     hass: HomeAssistant, monkeypatch
 ) -> None:
-    _entry, adapter = await setup_entry(hass, monkeypatch, options={CONF_KEEPALIVE: 30})
+    entry, adapter = await setup_entry(hass, monkeypatch, options={CONF_KEEPALIVE: 30})
     await hems_zyklus(hass)
-    await set_hems(hass, "10", "3")
+    await set_budget(hass, entry, 6900)
     adapter.calls.clear()
 
     await _tick(hass, 31)
@@ -164,7 +174,7 @@ async def test_schreibfehler_bleibt_sichtbar_und_wird_wiederholt(
     entry, adapter = await setup_entry(hass, monkeypatch)
     await hems_zyklus(hass)
     adapter.fail_writes = True
-    await set_hems(hass, "10", "3")
+    await set_budget(hass, entry, 6900)
     control = _control(entry)
     assert control.status == "schreibfehler"
     assert control.last_hems_current_a is None
@@ -182,22 +192,21 @@ async def test_schreibfehler_bleibt_sichtbar_und_wird_wiederholt(
 
 async def test_stopp_ueberholt_laufende_positive_folge(hass: HomeAssistant, monkeypatch) -> None:
     """Kommt während des Phasenschritts ein Stopp, entfallen Strom und Freigabe ein."""
-    _entry, adapter = await setup_entry(hass, monkeypatch)
+    entry, adapter = await setup_entry(hass, monkeypatch)
     await hems_zyklus(hass)
-    await set_hems(hass, "10", "1")
+    await set_budget(hass, entry, 2300)  # einphasig 10 A
     adapter.calls.clear()
 
     async def stopp_waehrend_phasenwechsel(kind, value):
         if kind == "phases":
-            hass.states.async_set(CURRENT_ENTITY, "0")
+            hass.states.async_set(WATT_ENTITY, "0")
 
     adapter.on_write = stopp_waehrend_phasenwechsel
-    hass.states.async_set(PHASE_ENTITY, "3")
-    await hass.async_block_till_done()
+    await set_budget(hass, entry, 6900)  # Hochschalten auf drei Phasen
 
-    assert adapter.calls[0] == ("phases", 3)
-    assert ("current", 10) not in adapter.calls
-    assert ("allow", True) not in adapter.calls
+    after = adapter.calls[adapter.calls.index(("phases", 3)):]
+    assert ("current", 10) not in after
+    assert ("allow", True) not in after
     assert adapter.calls[-1] == ("allow", False)
 
 
@@ -209,8 +218,7 @@ async def test_feste_phasenzahl_schreibt_nie_den_phasenmodus(
 ) -> None:
     entry, adapter = await setup_entry(hass, monkeypatch, phase_mode=PHASE_MODE_FIXED_3)
     await hems_zyklus(hass)
-    hass.states.async_set(CURRENT_ENTITY, "10")  # kein Phasenhelfer nötig
-    await hass.async_block_till_done()
+    await set_budget(hass, entry, 6900)
     assert ("phases", 3) not in adapter.calls
     assert adapter.calls[-2:] == [("current", 10), ("allow", True)]
     ids = entity_ids_by_key(hass, entry)
@@ -227,7 +235,7 @@ async def test_manuell_ignoriert_hems_und_nutzt_manuelle_werte(
     entry, adapter = await setup_entry(hass, monkeypatch)
     ids = entity_ids_by_key(hass, entry)
     await hems_zyklus(hass)
-    await set_hems(hass, "10", "3")
+    await set_budget(hass, entry, 6900)
     adapter.calls.clear()
 
     await hass.services.async_call(
@@ -248,7 +256,7 @@ async def test_manuell_ignoriert_hems_und_nutzt_manuelle_werte(
     assert adapter.calls[-3:] == [("phases", 1), ("current", 8), ("allow", True)]
 
     adapter.calls.clear()
-    hass.states.async_set(CURRENT_ENTITY, "16")
+    hass.states.async_set(WATT_ENTITY, "11040")
     await hass.async_block_till_done()
     assert adapter.calls == []  # HEMS-Helfer wirkt im manuellen Betrieb nicht
 
@@ -256,7 +264,10 @@ async def test_manuell_ignoriert_hems_und_nutzt_manuelle_werte(
     await hass.services.async_call(
         "switch", "turn_on", {"entity_id": ids["hems_steuerung_aktiv"]}, blocking=True
     )
-    assert adapter.calls == [("phases", 3), ("current", 16), ("allow", True)]
+    # Wechsel des Befehlsgebers: neue Zuordnung, das alte Budget gilt nicht mehr.
+    assert adapter.calls == [("allow", False)]
+    await set_budget(hass, entry, 11040)
+    assert adapter.calls[-3:] == [("phases", 3), ("current", 16), ("allow", True)]
 
 
 async def test_manueller_strom_unter_minimum_wird_abgelehnt(

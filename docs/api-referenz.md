@@ -39,7 +39,7 @@ werden beim Anlegen genau so vorgeschlagen; spätere Umbenennungen verwaltet Hom
 keine Registry-Entität (per `hass.states.async_set`). State: die HEMS-Präfixe, durch Komma
 getrennt. Attribute je Wallbox `<prefix>_freigabe` (Bool) und `<prefix>_sperrgrund`
 (`nicht_erreichbar`, Fehlerart, `kein_fahrzeug`; mehrere mit Komma; `null` ohne Sperre).
-Verbindlich: [Vertrag 2.1](../contract/contract_hems_wallbox_provider/contract_hems_wallbox_provider.md#provider--hems-sensorwallbox_provider_schnittstelle).
+Verbindlich: [Vertrag, Abschnitt Schnittstellen-Entität](../contract/contract_hems_wallbox_provider/contract_hems_wallbox_provider.md#provider--hems-sensorwallbox_provider_schnittstelle) (weiter gültig).
 In den Watt-Wegen (`hems_watt`, `evms`) kommen `ladevertrag_version`, `instanz_id` und je
 Wallbox die Rückmeldefelder nach [Protokoll 1](../contract/contract_hems_wallbox_provider/charging_protocol.md)
 und [EVMS-Vertrag 0.4](../contract/contract_evms_wallbox_provider/contract_evms_wallbox_provider.md)

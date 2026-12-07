@@ -11,7 +11,7 @@ Anmeldung. Alle Werte speichert Home Assistant im Config-Entry.
 | `host` | – | IP-Adresse der Wallbox |
 | `port` | 502 | Modbus-Port |
 | `unit_id` | 1 | Modbus-Geräteadresse |
-| `control_path` | `hems_watt` (neue Einrichtung); fehlt bei älteren Einträgen = `hems_ampere` mit Präfix, sonst `manuell` | Befehlsweg, siehe unten |
+| `control_path` | `hems_watt`; fehlt bei älteren Einträgen = `hems_watt` mit Präfix, sonst `manuell` | Befehlsweg, siehe unten; mit Präfix auch in den Optionen umstellbar |
 | `hems_entity_prefix` | leer | HEMS-`entity_prefix` bzw. Anschlussname im Weg `evms`; nur bei `manuell` leer |
 | `phase_mode` | `automatisch` | `automatisch`, `fest_1`, `fest_3` |
 
@@ -25,6 +25,7 @@ Unique ID: Seriennummer der Wallbox.
 | `keepalive_seconds` | 30 | 5–300 | Sollwert erneut senden |
 | `hems_timeout_factor` | 3 | 2–10 | Frist ohne Lebenszeichen × Zykluszeit (HEMS und EVMS); nur mit Präfix |
 | `phase_switch_delay_seconds` | 300 | 0–3600 | Sperrzeit zwischen zwei Phasenwechseln in den Watt-Wegen |
+| `control_path` | aus der Einrichtung | `hems_watt`, `evms`, `manuell` | Befehlsweg, nur mit Präfix; Vorrang vor dem Wert der Einrichtung |
 
 ## SkytechHEMS-Seite
 
@@ -43,7 +44,6 @@ sind autoritativ. Seit 07.12.2026 (D-008) wählt der Befehlsweg die Quelle des B
 |---|---|---|---|
 | `hems_watt` | HEMS-`entity_prefix` | `input_number.ems_<prefix>_anforderung_leistung_w` | `sensor.hems_schnittstelle → ladeziele.<prefix>` bestätigt dasselbe Budget für die eigene Zuordnung, `anbindung: wallbox_provider` |
 | `evms` | eigener Anschlussname | `sensor.evms_schnittstelle → anschluesse.<prefix>` | EVMS-Lebenszeichen frisch, HEMS-Lebenszeichen frisch, `ladeziele.<hems_prefix>.leistung_w` (`anbindung: evms`) ≥ EVMS-Budget |
-| `hems_ampere` | HEMS-`entity_prefix` | Ampere-Helfer (Vertrag 2.1) | veraltet (HEMS D-074) |
 | `manuell` | leer | Schalter/`number`/`select` | – |
 
 Fehlt eine Voraussetzung, stoppt der Provider. Die Umrechnung (`watt.py`) übernimmt die

@@ -63,7 +63,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: WallboxConfigEntry) -> b
             seconds=entry.options.get(CONF_KEEPALIVE, DEFAULT_KEEPALIVE_SECONDS)
         ),
         timeout_factor=entry.options.get(CONF_HEMS_TIMEOUT_FACTOR, DEFAULT_TIMEOUT_FACTOR),
-        control_path=entry.data.get(CONF_CONTROL_PATH),
+        # Optionen vor Einrichtung: der Befehlsweg ist nachträglich umstellbar.
+        control_path=entry.options.get(CONF_CONTROL_PATH, entry.data.get(CONF_CONTROL_PATH)),
         phase_switch_delay_s=entry.options.get(
             CONF_PHASE_SWITCH_DELAY, DEFAULT_PHASE_SWITCH_DELAY_SECONDS
         ),

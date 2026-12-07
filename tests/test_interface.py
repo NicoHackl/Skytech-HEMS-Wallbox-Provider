@@ -1,4 +1,4 @@
-"""Tests für sensor.wallbox_provider_schnittstelle (interface.py, D-007, Vertrag 2.1)."""
+"""Tests für sensor.wallbox_provider_schnittstelle (interface.py, D-007, Watt-Ladeprotokoll 1)."""
 
 from __future__ import annotations
 
@@ -59,11 +59,14 @@ async def test_unbekannt_ist_keine_sperre(hass: HomeAssistant, monkeypatch, over
     assert hass.states.get(INTERFACE_ENTITY_ID).attributes[f"{PREFIX}_freigabe"] is True
 
 
-async def test_manuelle_betriebsart_sperrt_nicht(hass: HomeAssistant, monkeypatch) -> None:
+async def test_manuelle_betriebsart_sperrt(hass: HomeAssistant, monkeypatch) -> None:
+    """Im Watt-Weg nimmt der Provider manuell kein Budget an – also gesperrt (D-008)."""
     entry, _adapter = await setup_entry(hass, monkeypatch)
     await entry.runtime_data.control.async_set_hems_enabled(False)
     await _refresh(hass, entry)
-    assert hass.states.get(INTERFACE_ENTITY_ID).attributes[f"{PREFIX}_freigabe"] is True
+    attrs = hass.states.get(INTERFACE_ENTITY_ID).attributes
+    assert attrs[f"{PREFIX}_freigabe"] is False
+    assert attrs[f"{PREFIX}_sperrgrund"] == "manuell"
 
 
 async def test_ohne_hems_praefix_kein_sensor(hass: HomeAssistant, monkeypatch) -> None:

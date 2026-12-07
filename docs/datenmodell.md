@@ -53,7 +53,7 @@ einem Neustart gilt HEMS-Betrieb, manueller Strom 0, manuelle Phasen 1.
 sind die autoritativen Erweiterungsdokumente. Seit 07.12.2026 (D-008) setzt der Provider
 Wattbudgets aus HEMS (`hems_watt`) oder EVMS (`evms`) in Strom und Phasen um (`watt.py`) und
 meldet nach Protokoll 1 zurück; Einzelheiten in [Konfiguration](konfiguration.md). Ältere
-Einträge bleiben im Ampere-Weg 2.1 (veraltet, HEMS D-074).
+Einträge ohne Befehlsweg laufen als `hems_watt`; den Ampere-Weg gibt es nicht mehr (D-009).
 
 Offen: RFID-Scans (Feld vorhanden, immer leer) und die Prüfung aller Standardwerte an der
 Hardware; die go-e ist noch nicht geliefert. Stand der Lücken: [bekannte Lücken](bekannte-luecken.md).

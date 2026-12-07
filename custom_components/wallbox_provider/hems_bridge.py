@@ -1,15 +1,15 @@
-"""hems_bridge.py — Betriebsart, HEMS-Anbindung und Befehlsfolge an die Wallbox.
+"""hems_bridge.py — Betriebsart, Befehlsweg und Befehlsfolge an die Wallbox.
 
-Vertrag: `contract/contract_hems_wallbox_provider/contract_hems_wallbox_provider.md`. Die
-Abschnitte, die hier umgesetzt sind:
+Verträge: Watt-Ladeprotokoll 1, EVMS ↔ Provider 0.4 und die weiter gültigen Abschnitte des
+früheren Ampere-Vertrags (Lebenszeichen, Betriebsart). Den Ampere-Weg gibt es seit
+07.12.2026 nicht mehr (D-009, HEMS D-074).
 
-- **Betriebsart** (D-005): Schalter „HEMS Steuerung" an → Sollwert aus den zwei HEMS-Helfern;
-  aus → aus den manuellen Entities. Ohne HEMS-Präfix immer manuell.
-- **Lebenszeichen** (D-004): Im HEMS-Betrieb gilt ein Sollwert nur bei frischem
+- **Betriebsart** (D-005): Schalter „HEMS Steuerung" an → Budget aus dem Befehlsweg;
+  aus → aus den manuellen Entities. Ohne Präfix immer manuell.
+- **Lebenszeichen** (D-004): Außer manuell gilt ein Budget nur bei frischem
   `sensor.hems_schnittstelle` (D-006); sonst Stopp. Nach dem Start erst nach einem frisch
   gesehenen Zyklus.
-- **Validierung**: Ungültiger Strom oder (bei `automatisch`) ungültige Phasenzahl → Stopp und
-  Fehlerstatus; nie auf einen anderen positiven Wert runden.
+- **Validierung**: Ungültiges oder nicht bestätigtes Budget → Stopp und Fehlerstatus.
 - **Befehlsfolge** (D-003): Stopp = Freigabe aus. Positiv = [Phasenmodus, falls geändert] →
   Strom → Freigabe ein, ohne Zwischenwert und ohne Bestätigung („durchreichen").
 - **Stoppvorrang**: Vor jedem positiven Einzelschritt wird der wirksame Sollwert neu gebildet;
@@ -47,7 +47,6 @@ from homeassistant.helpers.event import async_track_state_change_event, async_tr
 from .adapters.base import WallboxAdapterError
 from .const import (
     CONTROL_PATH_EVMS,
-    CONTROL_PATH_HEMS_AMPERE,
     CONTROL_PATH_HEMS_WATT,
     CONTROL_PATH_MANUAL,
     DEFAULT_PHASE_SWITCH_DELAY_SECONDS,
@@ -138,20 +137,16 @@ class WallboxControl:
         self._coordinator = coordinator
         self._hass: HomeAssistant = coordinator.hass
         self._prefix = hems_entity_prefix or None
-        self._control_path = control_path or (
-            CONTROL_PATH_HEMS_AMPERE if self._prefix else CONTROL_PATH_MANUAL)
+        if control_path not in WATT_CONTROL_PATHS + (CONTROL_PATH_MANUAL,):
+            # Einträge aus der Zeit vor D-009 (Ampere-Weg) ohne Befehlsweg: mit Präfix
+            # `hems_watt` – ohne bestätigtes Wattbudget lädt die Wallbox dann nicht.
+            control_path = CONTROL_PATH_HEMS_WATT if self._prefix else CONTROL_PATH_MANUAL
+        self._control_path = control_path
         if self._control_path == CONTROL_PATH_MANUAL:
             self._prefix = None
-        self._watt = self._prefix is not None and self._control_path in WATT_CONTROL_PATHS
+        self._watt = self._prefix is not None
         self._phase_mode = phase_mode
         self._keepalive = keepalive
-        ampere = self._prefix is not None and not self._watt
-        self._current_entity = (
-            f"input_number.ems_{self._prefix}_anforderung_leistung_a" if ampere else None
-        )
-        self._phase_entity = (
-            f"input_number.ems_{self._prefix}_anzahl_phase" if ampere else None
-        )
         self._watt_entity = (
             f"input_number.ems_{self._prefix}_anforderung_leistung_w"
             if self._control_path == CONTROL_PATH_HEMS_WATT and self._prefix else None
@@ -314,12 +309,9 @@ class WallboxControl:
                 None if status is None else status.state,
                 None if status is None else status.attributes,
             )
-            helpers = [
-                e for e in (self._current_entity, self._phase_entity, self._watt_entity) if e
-            ]
-            if helpers:
-                self._unsubs.append(
-                    async_track_state_change_event(self._hass, helpers, self._async_handle_helper))
+            if self._watt_entity:
+                self._unsubs.append(async_track_state_change_event(
+                    self._hass, [self._watt_entity], self._async_handle_helper))
             if self._control_path == CONTROL_PATH_EVMS:
                 evms = self._hass.states.get(EVMS_ENTITY_ID)
                 self._evms_heartbeat.observe(
@@ -388,22 +380,7 @@ class WallboxControl:
                           SOURCE_MANUAL)
         if not self._heartbeat.is_fresh():
             return Target(0, None, SOURCE_HEMS, STATUS_NO_HEARTBEAT)
-        if self._watt:
-            return self._watt_target()
-
-        current = parse_whole_number(self._hass.states.get(self._current_entity))
-        if current is None or current < 0 or 0 < current < self.min_current_a or (
-            current > self.max_current_a
-        ):
-            return Target(0, None, SOURCE_HEMS, STATUS_INVALID)
-        phases: int | None = None
-        if self.phase_switching:
-            phases = parse_whole_number(self._hass.states.get(self._phase_entity))
-            if phases not in (1, 3):
-                return Target(0, None, SOURCE_HEMS, STATUS_INVALID)
-        if current == 0:
-            return Target(0, None, SOURCE_HEMS)
-        return Target(current, phases, SOURCE_HEMS)
+        return self._watt_target()
 
     def _watt_target(self) -> Target:
         """Budget prüfen und in Strom und Phasen umrechnen (watt.py)."""
@@ -492,18 +469,11 @@ class WallboxControl:
             _LOGGER.warning("Wallbox: Sollwert wird wieder gesetzt.")
         if target.problem == STATUS_INVALID and self._status != STATUS_INVALID:
             # Nur beim Eintritt — das Neuschreiben im Takt soll das Log nicht fluten.
-            if self._watt:
-                _LOGGER.warning(
-                    "Wallbox: ungültiges Ladebudget (%s) — Laden unterbunden.",
-                    _state_text(self._hass.states.get(self._watt_entity))
-                    if self._watt_entity else "EVMS",
-                )
-            else:
-                _LOGGER.warning(
-                    "Wallbox: ungültiger HEMS-Sollwert (Strom %s, Phasen %s) — Laden unterbunden.",
-                    _state_text(self._hass.states.get(self._current_entity)),
-                    _state_text(self._hass.states.get(self._phase_entity)),
-                )
+            _LOGGER.warning(
+                "Wallbox: ungültiges Ladebudget (%s) — Laden unterbunden.",
+                _state_text(self._hass.states.get(self._watt_entity))
+                if self._watt_entity else "EVMS",
+            )
         self._write_ok = True
         self._last_target = target
         if target.source == SOURCE_HEMS:
@@ -531,8 +501,7 @@ class WallboxControl:
             None if new_state is None else new_state.state,
             None if new_state is None else new_state.attributes,
         )
-        await self._async_check_heartbeat()
-        if self._watt and self._hems_enabled:
+        if not await self._async_check_heartbeat() and self._watt and self._hems_enabled:
             # Die Budgetbestätigung steht in derselben Entität: jede Änderung neu bewerten.
             await self.async_apply()
 
@@ -557,6 +526,10 @@ class WallboxControl:
         self._feedback_counter += 1
         data = self._coordinator.data
         connected = None if data is None else data.vehicle_connected
+        if self._last_connected is None:
+            # Erster Messwert nach dem Start: Ausgangslage, die Zuordnung ist schon neu.
+            self._last_connected = connected
+            return
         if connected is True and self._last_connected is not True:
             self._assignment = uuid.uuid4().hex
             _LOGGER.info("Wallbox %s: Fahrzeug angesteckt, neue Zuordnung.", self._prefix)
@@ -566,10 +539,11 @@ class WallboxControl:
     async def _async_handle_heartbeat_check(self, _now: datetime) -> None:
         await self._async_check_heartbeat()
 
-    async def _async_check_heartbeat(self) -> None:
+    async def _async_check_heartbeat(self) -> bool:
+        """Frische neu bewerten; `True`, wenn dabei schon neu angewendet wurde."""
         fresh = self._heartbeat.is_fresh()
         if fresh == self._heartbeat_fresh:
-            return
+            return False
         self._heartbeat_fresh = fresh
         if fresh:
             _LOGGER.info("Wallbox: HEMS-Lebenszeichen wieder da (%s).", self._prefix)
@@ -581,3 +555,5 @@ class WallboxControl:
         self._coordinator.async_update_listeners()
         if self._hems_enabled:
             await self.async_apply()
+            return True
+        return False

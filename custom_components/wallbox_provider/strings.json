@@ -35,7 +35,8 @@
           "update_interval_seconds": "Abfrageintervall (Sekunden, 1–60)",
           "keepalive_seconds": "Sollwert erneut senden alle … Sekunden (5–300)",
           "hems_timeout_factor": "Frist ohne HEMS-Lebenszeichen (Vielfaches der HEMS-Zykluszeit, 2–10). Danach wird das Laden gestoppt.",
-          "phase_switch_delay_seconds": "Sperrzeit zwischen zwei Phasenwechseln (Sekunden, 0–3600)"
+          "phase_switch_delay_seconds": "Sperrzeit zwischen zwei Phasenwechseln (Sekunden, 0–3600)",
+          "control_path": "Befehlsweg — wer gibt das Ladebudget vor"
         }
       }
     },
@@ -58,7 +59,6 @@
       "options": {
         "hems_watt": "SkytechHEMS in Watt",
         "evms": "Skytech EVMS",
-        "hems_ampere": "SkytechHEMS in Ampere (veraltet)",
         "manuell": "Nur von Hand"
       }
     }

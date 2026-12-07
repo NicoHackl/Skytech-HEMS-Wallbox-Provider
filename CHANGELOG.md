@@ -10,7 +10,8 @@ Einträge werden aus **Nutzersicht** formuliert.
 
 ## EVMS-Vorbereitung — 07.12.2026
 
-- Neu beim Einrichten: **Befehlsweg** „SkytechHEMS in Watt“, „Skytech EVMS“, „SkytechHEMS in Ampere (veraltet)“ oder „Nur von Hand“. In den Watt-Wegen gibt HEMS oder EVMS ein Ladebudget in Watt vor; die Wallbox wählt selbst Strom und Phasen und lädt nur, wenn das Budget bestätigt ist. Bestehende Wallboxen bleiben im Ampere-Weg.
+- **Entfernt: Ampere-Steuerung durch SkytechHEMS** (Ampere- und Phasenhelfer). Wallboxen ohne Befehlsweg laufen jetzt als „SkytechHEMS in Watt“ und laden erst, wenn das HEMS sie in der Klasse „Wallbox“ mit Wattbudget führt. Der Befehlsweg lässt sich in den Optionen umstellen. **Nur zusammen mit SkytechHEMS aktualisieren.**
+- Neu beim Einrichten: **Befehlsweg** „SkytechHEMS in Watt“, „Skytech EVMS“ oder „Nur von Hand“. In den Watt-Wegen gibt HEMS oder EVMS ein Ladebudget in Watt vor; die Wallbox wählt selbst Strom und Phasen und lädt nur, wenn das Budget bestätigt ist.
 - Neue Option **Sperrzeit zwischen zwei Phasenwechseln** (Standard 300 s).
 - Im Watt-Weg beginnt nach dem Umschalten zwischen HEMS-/EVMS-Steuerung und „manuell“ eine neue Zuordnung; ein zuvor bestätigtes Budget gilt dann nicht mehr.
 - Die Schnittstelle meldet in den Watt-Wegen Istleistung, nutzbare Grenzen, Zählerstand der Ladeenergie, Steckzustand und Befehlsweg; im Watt-Weg sperrt die Betriebsart „manuell“ die Zuteilung.
