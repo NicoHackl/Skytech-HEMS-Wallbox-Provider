@@ -106,8 +106,9 @@ class FakeAdapter:
 
 def make_entry(
     *, hems_entity_prefix: str | None = PREFIX, phase_mode: str = PHASE_MODE_AUTOMATIC,
-    title: str = "go-e Garage", options: dict | None = None,
+    title: str = "go-e Garage", options: dict | None = None, control_path: str | None = None,
 ) -> MockConfigEntry:
+    extra = {} if control_path is None else {"control_path": control_path}
     return MockConfigEntry(
         domain=DOMAIN,
         title=title,
@@ -120,6 +121,7 @@ def make_entry(
             CONF_UNIT_ID: 1,
             CONF_HEMS_ENTITY_PREFIX: hems_entity_prefix,
             CONF_PHASE_MODE: phase_mode,
+            **extra,
         },
         options=options or {},
     )

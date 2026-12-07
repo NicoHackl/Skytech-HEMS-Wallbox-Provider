@@ -55,9 +55,9 @@ Dokumentierte Ausnahmen:
 ## EVMS und Watt — Vorbereitung vom 21.10.2026
 
 - [HEMS ↔ Wallbox in Watt](contract_hems_wallbox_provider/watt_contract.md):
-  HEMS implementiert, Provider Entwurf; [gemeinsames Protokoll](contract_hems_wallbox_provider/charging_protocol.md).
+  HEMS und Provider implementiert, Hardware offen; [gemeinsames Protokoll](contract_hems_wallbox_provider/charging_protocol.md).
 - [EVMS ↔ Wallbox-Provider](contract_evms_wallbox_provider/contract_evms_wallbox_provider.md):
-  Entwurf auf beiden Seiten; Routing, Quellenauswahl, RFID-Scan und Frische.
+  Provider implementiert (ohne RFID), EVMS Entwurf; Routing, Quellenauswahl, RFID-Scan und Frische.
 
 Die HEMS-Schnittstelle erhält additiv `ladeziele` mit Zuordnungsbestätigungen.
 Der bisherige HEMS-State mit Speicherpräfixen und Ampere-Betrieb bleiben unverändert.

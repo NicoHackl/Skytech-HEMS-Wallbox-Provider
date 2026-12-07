@@ -30,7 +30,8 @@ werden beim Anlegen genau so vorgeschlagen; spätere Umbenennungen verwaltet Hom
 | `select.<prefix>_manuelle_phasenanzahl` | select | – | bei `automatisch` |
 
 `sensor.<prefix>_steuerung`: `hems`, `manuell`, `kein_hems_lebenszeichen`,
-`ungueltiger_sollwert`, `schreibfehler`. Mess-Entities hängen am Poll, Steuer-Entities nicht.
+`ungueltiger_sollwert`, `schreibfehler`; in den Watt-Wegen zusätzlich `evms`,
+`kein_evms_lebenszeichen`, `keine_bestaetigung`, `hems_budget_fehlt` (D-008). Mess-Entities hängen am Poll, Steuer-Entities nicht.
 
 ## Schnittstellen-Entität (D-007)
 
@@ -39,6 +40,10 @@ keine Registry-Entität (per `hass.states.async_set`). State: die HEMS-Präfixe,
 getrennt. Attribute je Wallbox `<prefix>_freigabe` (Bool) und `<prefix>_sperrgrund`
 (`nicht_erreichbar`, Fehlerart, `kein_fahrzeug`; mehrere mit Komma; `null` ohne Sperre).
 Verbindlich: [Vertrag 2.1](../contract/contract_hems_wallbox_provider/contract_hems_wallbox_provider.md#provider--hems-sensorwallbox_provider_schnittstelle).
+In den Watt-Wegen (`hems_watt`, `evms`) kommen `ladevertrag_version`, `instanz_id` und je
+Wallbox die Rückmeldefelder nach [Protokoll 1](../contract/contract_hems_wallbox_provider/charging_protocol.md)
+und [EVMS-Vertrag 0.4](../contract/contract_evms_wallbox_provider/contract_evms_wallbox_provider.md)
+dazu; Sperrgrund zusätzlich `manuell`.
 
 ## `WallboxAdapter`-Protocol (`adapters/base.py`)
 
@@ -54,14 +59,7 @@ Verbindlich: [Vertrag 2.1](../contract/contract_hems_wallbox_provider/contract_h
 
 Fehler: `WallboxAdapterError`, Firmware: `WallboxFirmwareError`. Nie ein geratener Ersatzwert.
 
-## EVMS-/Watt-Erweiterung — noch nicht implementiert
+## Watt-Wege
 
-[Watt-Vertrag mit HEMS](../contract/contract_hems_wallbox_provider/watt_contract.md) und
-[EVMS-Vertrag](../contract/contract_evms_wallbox_provider/contract_evms_wallbox_provider.md)
-sind die autoritativen Erweiterungsdokumente. Der Provider bleibt aktuell beim
-Ampere-Vertrag 2.1. Die HEMS-Vorbereitung allein aktiviert keinen Watt-Betrieb.
-
-Geplant: Wattbudget technisch umsetzen, Quellen HEMS/EVMS/manuell trennen, vollständige
-Rückmeldung und RFID-Scans veröffentlichen. RFID dient externer Fahrzeugzuordnung bei
-offener go-e-Zugangskontrolle, sofern das konkrete Gerät dieses Verhalten bestätigt.
-Noch keine Hardware geliefert; Modell, Firmware, wiederholte Scans und Nebenwirkungen offen.
+Befehlswege, Prüfungen und Umrechnung: [Konfiguration](konfiguration.md#watt-wege-watt-ladeprotokoll-1--implementiert-hardware-offen),
+Logik in `watt.py` (ohne HA-Import), Ausführung in `hems_bridge.py`.

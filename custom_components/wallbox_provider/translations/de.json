@@ -9,16 +9,18 @@
           "host": "IP-Adresse",
           "port": "Modbus-Port",
           "unit_id": "Modbus-Geräteadresse",
-          "hems_entity_prefix": "SkytechHEMS-Präfix (optional, z. B. \"wallbox\") — bindet die Wallbox an SkytechHEMS an. Leer lassen, wenn sie nur von Hand gesteuert wird.",
+          "hems_entity_prefix": "Präfix — bei SkytechHEMS das HEMS-Präfix der Wallbox, bei Skytech EVMS ein eigener Anschlussname (z. B. goe_garage). Nur bei „Nur von Hand“ leer lassen.",
           "phase_mode": "Phasenbetrieb",
-          "update_interval_seconds": "Abfrageintervall (Sekunden, 1–60)"
+          "update_interval_seconds": "Abfrageintervall (Sekunden, 1–60)",
+          "control_path": "Befehlsweg — wer gibt das Ladebudget vor"
         }
       }
     },
     "error": {
       "cannot_connect": "Die Wallbox antwortet unter dieser Adresse nicht. IP-Adresse, Port und die Modbus-Freigabe in der go-e-App prüfen.",
       "unsupported_firmware": "Die Firmware der Wallbox wird nicht unterstützt. Bitte in der go-e-App auf mindestens 55.6 aktualisieren (nicht 60.3).",
-      "invalid_update_interval": "Abfrageintervall muss zwischen 1 und 60 Sekunden liegen."
+      "invalid_update_interval": "Abfrageintervall muss zwischen 1 und 60 Sekunden liegen.",
+      "prefix_required": "Für diesen Befehlsweg wird ein Präfix benötigt."
     },
     "abort": {
       "already_configured": "Diese Wallbox ist bereits eingerichtet."
@@ -32,14 +34,16 @@
         "data": {
           "update_interval_seconds": "Abfrageintervall (Sekunden, 1–60)",
           "keepalive_seconds": "Sollwert erneut senden alle … Sekunden (5–300)",
-          "hems_timeout_factor": "Frist ohne HEMS-Lebenszeichen (Vielfaches der HEMS-Zykluszeit, 2–10). Danach wird das Laden gestoppt."
+          "hems_timeout_factor": "Frist ohne HEMS-Lebenszeichen (Vielfaches der HEMS-Zykluszeit, 2–10). Danach wird das Laden gestoppt.",
+          "phase_switch_delay_seconds": "Sperrzeit zwischen zwei Phasenwechseln (Sekunden, 0–3600)"
         }
       }
     },
     "error": {
       "invalid_update_interval": "Abfrageintervall muss zwischen 1 und 60 Sekunden liegen.",
       "invalid_keepalive": "Der Wert muss zwischen 5 und 300 Sekunden liegen.",
-      "invalid_hems_timeout_factor": "Der Faktor muss zwischen 2 und 10 liegen."
+      "invalid_hems_timeout_factor": "Der Faktor muss zwischen 2 und 10 liegen.",
+      "invalid_phase_switch_delay": "Die Sperrzeit muss zwischen 0 und 3600 Sekunden liegen."
     }
   },
   "selector": {
@@ -48,6 +52,14 @@
         "automatisch": "Automatisch 1/3 Phasen (SkytechHEMS entscheidet)",
         "fest_1": "Fest einphasig",
         "fest_3": "Fest dreiphasig"
+      }
+    },
+    "control_path": {
+      "options": {
+        "hems_watt": "SkytechHEMS in Watt",
+        "evms": "Skytech EVMS",
+        "hems_ampere": "SkytechHEMS in Ampere (veraltet)",
+        "manuell": "Nur von Hand"
       }
     }
   },
@@ -127,7 +139,11 @@
           "manuell": "Manuell",
           "kein_hems_lebenszeichen": "Gestoppt: kein Lebenszeichen vom HEMS",
           "ungueltiger_sollwert": "Gestoppt: ungültiger Sollwert vom HEMS",
-          "schreibfehler": "Wallbox nimmt keine Befehle an"
+          "schreibfehler": "Wallbox nimmt keine Befehle an",
+          "evms": "EVMS",
+          "kein_evms_lebenszeichen": "Kein EVMS-Lebenszeichen",
+          "keine_bestaetigung": "Budget nicht bestätigt",
+          "hems_budget_fehlt": "Kein gedecktes HEMS-Budget"
         }
       }
     },

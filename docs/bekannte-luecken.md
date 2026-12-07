@@ -25,16 +25,19 @@ geprüft. Gemeinsame Grenzen mit SkytechHEMS stehen im
   verhindert nur die doppelte Einrichtung desselben Geräts.
 - **RFID** wird in V1 nicht ausgewertet.
 
-## EVMS-/Watt-Erweiterung — noch nicht implementiert
+## EVMS-/Watt-Erweiterung — Stand 07.12.2026
 
-[Watt-Vertrag mit HEMS](../contract/contract_hems_wallbox_provider/watt_contract.md) und
-[EVMS-Vertrag](../contract/contract_evms_wallbox_provider/contract_evms_wallbox_provider.md)
-sind die autoritativen Erweiterungsdokumente. Der Provider bleibt aktuell beim
-Ampere-Vertrag 2.1. Die HEMS-Vorbereitung allein aktiviert keinen Watt-Betrieb.
+Watt-Wege `hems_watt` und `evms` sind implementiert und softwaregetestet (D-008), aber
+nicht an echter Hardware geprüft. Offen:
 
-Geplant: Wattbudget technisch umsetzen, Quellen HEMS/EVMS/manuell trennen, vollständige
-Rückmeldung und RFID-Scans veröffentlichen. RFID dient externer Fahrzeugzuordnung bei
-offener go-e-Zugangskontrolle, sofern das konkrete Gerät dieses Verhalten bestätigt.
-Noch keine Hardware geliefert; Modell, Firmware, wiederholte Scans und Nebenwirkungen offen.
+- **RFID:** `<prefix>_rfid_scan` ist immer leer, bis Scan-Verhalten der go-e geprüft ist.
+- **Standardwerte der Umrechnung** (Sperrzeit 300 s, Spannungsband, Phasenwahl) an Fahrzeug
+  und Wallbox bestätigen (EVMS F-11).
+- **EVMS-Frist** wird beim Neuschreiben im Takt (`keepalive_seconds`) und bei jeder
+  Änderung von `sensor.evms_schnittstelle` geprüft, nicht im eigenen 5-s-Takt wie beim HEMS.
+- **Zuordnung** wechselt beim Anstecken und bei jedem Neustart; ein Fahrzeugwechsel ohne
+  Abstecken wird nicht erkannt.
+- **Ampere-Weg** (`hems_ampere`) ist noch vorhanden und Standard für ältere Einträge; er
+  entfällt nach HEMS D-074, sobald umgestellt ist.
 
 Einstieg für die weitere Arbeit: [EVMS-Plan und offene Punkte](evms-plan.md).

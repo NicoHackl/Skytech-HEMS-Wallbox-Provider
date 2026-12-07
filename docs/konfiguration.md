@@ -11,7 +11,8 @@ Anmeldung. Alle Werte speichert Home Assistant im Config-Entry.
 | `host` | – | IP-Adresse der Wallbox |
 | `port` | 502 | Modbus-Port |
 | `unit_id` | 1 | Modbus-Geräteadresse |
-| `hems_entity_prefix` | leer | HEMS-`entity_prefix`; leer = dauerhaft manuell |
+| `control_path` | `hems_watt` (neue Einrichtung); fehlt bei älteren Einträgen = `hems_ampere` mit Präfix, sonst `manuell` | Befehlsweg, siehe unten |
+| `hems_entity_prefix` | leer | HEMS-`entity_prefix` bzw. Anschlussname im Weg `evms`; nur bei `manuell` leer |
 | `phase_mode` | `automatisch` | `automatisch`, `fest_1`, `fest_3` |
 
 Unique ID: Seriennummer der Wallbox.
@@ -22,7 +23,8 @@ Unique ID: Seriennummer der Wallbox.
 |---|---|---|---|
 | `update_interval_seconds` | 5 | 1–60 | Abfrageintervall; bei Ausfall 30 s |
 | `keepalive_seconds` | 30 | 5–300 | Sollwert erneut senden |
-| `hems_timeout_factor` | 3 | 2–10 | Frist ohne Lebenszeichen × HEMS-Zykluszeit; nur mit HEMS-Präfix |
+| `hems_timeout_factor` | 3 | 2–10 | Frist ohne Lebenszeichen × Zykluszeit (HEMS und EVMS); nur mit Präfix |
+| `phase_switch_delay_seconds` | 300 | 0–3600 | Sperrzeit zwischen zwei Phasenwechseln in den Watt-Wegen |
 
 ## SkytechHEMS-Seite
 
@@ -30,14 +32,24 @@ Beispiel der HEMS-Gerätekonfiguration: [Vertrag](../contract/contract_hems_wall
 `phase_mode` muss zu HEMS `phases` passen: `automatisch` ↔ `"1,3"`, `fest_1` ↔ `"1"`,
 `fest_3` ↔ `"3"`.
 
-## EVMS-/Watt-Erweiterung — noch nicht implementiert
+## Watt-Wege (Watt-Ladeprotokoll 1) — implementiert, Hardware offen
 
-[Watt-Vertrag mit HEMS](../contract/contract_hems_wallbox_provider/watt_contract.md) und
-[EVMS-Vertrag](../contract/contract_evms_wallbox_provider/contract_evms_wallbox_provider.md)
-sind die autoritativen Erweiterungsdokumente. Der Provider bleibt aktuell beim
-Ampere-Vertrag 2.1. Die HEMS-Vorbereitung allein aktiviert keinen Watt-Betrieb.
+[Watt-Vertrag mit HEMS](../contract/contract_hems_wallbox_provider/watt_contract.md),
+[Protokoll 1](../contract/contract_hems_wallbox_provider/charging_protocol.md) und
+[EVMS-Vertrag 0.4](../contract/contract_evms_wallbox_provider/contract_evms_wallbox_provider.md)
+sind autoritativ. Seit 07.12.2026 (D-008) wählt der Befehlsweg die Quelle des Budgets:
 
-Geplant: Wattbudget technisch umsetzen, Quellen HEMS/EVMS/manuell trennen, vollständige
-Rückmeldung und RFID-Scans veröffentlichen. RFID dient externer Fahrzeugzuordnung bei
-offener go-e-Zugangskontrolle, sofern das konkrete Gerät dieses Verhalten bestätigt.
-Noch keine Hardware geliefert; Modell, Firmware, wiederholte Scans und Nebenwirkungen offen.
+| Befehlsweg | Präfix | Budget aus | Zusatzprüfung |
+|---|---|---|---|
+| `hems_watt` | HEMS-`entity_prefix` | `input_number.ems_<prefix>_anforderung_leistung_w` | `sensor.hems_schnittstelle → ladeziele.<prefix>` bestätigt dasselbe Budget für die eigene Zuordnung, `anbindung: wallbox_provider` |
+| `evms` | eigener Anschlussname | `sensor.evms_schnittstelle → anschluesse.<prefix>` | EVMS-Lebenszeichen frisch, HEMS-Lebenszeichen frisch, `ladeziele.<hems_prefix>.leistung_w` (`anbindung: evms`) ≥ EVMS-Budget |
+| `hems_ampere` | HEMS-`entity_prefix` | Ampere-Helfer (Vertrag 2.1) | veraltet (HEMS D-074) |
+| `manuell` | leer | Schalter/`number`/`select` | – |
+
+Fehlt eine Voraussetzung, stoppt der Provider. Die Umrechnung (`watt.py`) übernimmt die
+Regel des HEMS-Ampere-Modus: Start mit der höchsten Phasenzahl, deren Mindeststrom das
+Budget trägt; während der Ladung nur bei Bedarf umschalten, mit Sperrzeit; Spannung gemessen
+(180–260 V), sonst 230 V; Strom immer abgerundet, unter 6 A Stopp. Die Rückmeldung (Zähler,
+Zuordnung, Istleistung, Grenzen, `energie_wh` aus dem Gesamtzähler, Steckzustand,
+Befehlsweg, RFID-Scan) steht in `sensor.wallbox_provider_schnittstelle`. RFID ist noch nicht
+umgesetzt (`rfid_scan` immer leer); Verhalten und Standardwerte werden an der Hardware geprüft.

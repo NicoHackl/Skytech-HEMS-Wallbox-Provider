@@ -10,16 +10,16 @@
 | RFID-Erkennung als HA-Ereignis | Folgeversion (optional) |
 | Weitere Hersteller | als neue Adapter |
 
-## EVMS-/Watt-Erweiterung — noch nicht implementiert
+## EVMS-/Watt-Erweiterung — Software fertig, Hardware offen
 
 [Watt-Vertrag mit HEMS](../contract/contract_hems_wallbox_provider/watt_contract.md) und
 [EVMS-Vertrag](../contract/contract_evms_wallbox_provider/contract_evms_wallbox_provider.md)
-sind die autoritativen Erweiterungsdokumente. Der Provider bleibt aktuell beim
-Ampere-Vertrag 2.1. Die HEMS-Vorbereitung allein aktiviert keinen Watt-Betrieb.
+sind die autoritativen Erweiterungsdokumente. Seit 07.12.2026 (D-008) setzt der Provider
+Wattbudgets aus HEMS (`hems_watt`) oder EVMS (`evms`) in Strom und Phasen um (`watt.py`) und
+meldet nach Protokoll 1 zurück; Einzelheiten in [Konfiguration](konfiguration.md). Ältere
+Einträge bleiben im Ampere-Weg 2.1 (veraltet, HEMS D-074).
 
-Geplant: Wattbudget technisch umsetzen, Quellen HEMS/EVMS/manuell trennen, vollständige
-Rückmeldung und RFID-Scans veröffentlichen. RFID dient externer Fahrzeugzuordnung bei
-offener go-e-Zugangskontrolle, sofern das konkrete Gerät dieses Verhalten bestätigt.
-Noch keine Hardware geliefert; Modell, Firmware, wiederholte Scans und Nebenwirkungen offen.
+Offen: RFID-Scans (Feld vorhanden, immer leer) und die Prüfung aller Standardwerte an der
+Hardware; die go-e ist noch nicht geliefert. Stand der Lücken: [bekannte Lücken](bekannte-luecken.md).
 
 Einstieg für die weitere Arbeit: [EVMS-Plan und offene Punkte](evms-plan.md).

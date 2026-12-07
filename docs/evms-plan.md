@@ -59,9 +59,9 @@ festhalten und daraus mit EVMS das Feldschema und die Gültigkeitsfristen ableit
 | Verbindung | Datei | Stand |
 |---|---|---|
 | HEMS → Provider, bisher | [Ampere-Vertrag 2.1](../contract/contract_hems_wallbox_provider/contract_hems_wallbox_provider.md) | Veraltet seit 07.12.2026, entfällt mit P4 |
-| HEMS → Provider, neu | [Watt-Vertrag](../contract/contract_hems_wallbox_provider/watt_contract.md) | HEMS implementiert, Provider noch Entwurf |
+| HEMS → Provider, neu | [Watt-Vertrag](../contract/contract_hems_wallbox_provider/watt_contract.md) | HEMS und Provider implementiert (D-008), Hardware offen |
 | HEMS-Wattprotokoll | [Protokoll 1](../contract/contract_hems_wallbox_provider/charging_protocol.md) | Rückmeldungen und Zuordnungsbestätigung spezifiziert |
-| EVMS ↔ Provider | [Vertrag 0.3](../contract/contract_evms_wallbox_provider/contract_evms_wallbox_provider.md) | Beidseitiger Entwurf |
+| EVMS ↔ Provider | [Vertrag 0.4](../contract/contract_evms_wallbox_provider/contract_evms_wallbox_provider.md) | Provider implementiert (ohne RFID), EVMS Entwurf |
 
 Die Kopien liegen jeweils identisch in den beteiligten Repositories. Data Insight
 und HEMS–EVMS sind im [EVMS-Vertragsindex](https://github.com/NicoHackl/Skytech-EVMS/blob/agent/main/contract/README.md) erreichbar.
@@ -73,9 +73,9 @@ und HEMS–EVMS sind im [EVMS-Vertragsindex](https://github.com/NicoHackl/Skytec
    erneut, Scan während Laden, Neustart und Ansteckreihenfolge.
 3. Entscheiden, ob Modbus genügt oder die lokale API für Scan-Zeitpunkt/UID nötig ist.
    Keine alte UID als neuen Scan behandeln, führende Nullen und UID-Länge erhalten.
-4. Wattumsetzung, Phasenwechsel, dynamische Grenzen und Ausfallverhalten implementieren;
-   im selben Arbeitspaket die Ampere-Brücke (Vertrag 2.1) entfernen (HEMS D-074).
-5. Quellenauswahl HEMS/EVMS/manuell und Zuordnungsbindung umsetzen; alte Budgets entwerten.
+4. Wattumsetzung, Phasenwechsel und Grenzen (seit 07.12.2026 in Software, D-008) an der
+   Hardware prüfen; danach die Ampere-Brücke (Vertrag 2.1) entfernen (HEMS D-074).
+5. RFID-Scan in `<prefix>_rfid_scan` veröffentlichen, sobald das Geräteverhalten geklärt ist.
 6. Zusammen mit EVMS und Data Insight die vollständigen Ladeabläufe und Historie prüfen.
 7. [Hardware-Abnahme](hardware-abnahme.md) abschließen, dann gemeinsame Migration freigeben.
 
@@ -86,7 +86,7 @@ RFID soll nur der externen Zuordnung dienen und keine eigene go-e-Zugangssperre
 voraussetzen. Ob das Gerät beim Anstecken eine über Vorgänge und Ladepunkte hinweg
 wiedererkennbare Fahrzeugkennung liefert, ist ebenfalls zu prüfen. Bei einem
 geteilten RFID-Chip bleibt die Fahrzeugidentität ohne weitere Zuordnung offen.
-Scanfenster und Sitzungsgrenzen sind im [EVMS-Vertrag](../contract/contract_evms_wallbox_provider/contract_evms_wallbox_provider.md) festgelegt. Wiederanlauf und das konkrete Feldschema sind offen.
+Scanfenster und Sitzungsgrenzen sind im [EVMS-Vertrag](../contract/contract_evms_wallbox_provider/contract_evms_wallbox_provider.md) festgelegt. Das Feldschema steht im EVMS-Vertrag 0.4; der Wiederanlauf ist offen.
 
 ### Offener Punkt: Umrechnung Watt ↔ Strom/Phasen und Istleistung
 
@@ -94,7 +94,8 @@ Festgelegt am 06.12.2026: Die gesamte Umrechnungs- und Ermittlungslogik liegt be
 Wallbox-Provider. HEMS und EVMS geben nur Watt vor und rechnen weder Ampere noch
 Phasen. Bei eigener HA-Automation übernimmt diese die Rolle des Providers.
 
-Offen und vom Provider zu klären (mit EVMS F-11 und der Hardware-Abnahme):
+Seit 07.12.2026 umgesetzt (`watt.py`, D-008) mit den Standardwerten aus dem HEMS-Ampere-Modus;
+an der Hardware zu prüfen (mit EVMS F-11 und der Hardware-Abnahme):
 
 1. **Watt → Ampere/Phasen:** größte zulässige Kombination innerhalb des Budgets,
    nie aufrunden; Verhalten bei Budget zwischen zwei Ladestufen.
@@ -112,5 +113,5 @@ Offen und vom Provider zu klären (mit EVMS F-11 und der Hardware-Abnahme):
 Seit 06.12.2026 sieht das Watt-Ladeprotokoll das optionale Feld `<prefix>_energie_wh` vor:
 gemessener Zählerstand der Ladeenergie in Wh, nie geschätzt. Der Provider soll es aus dem
 Energiezähler der Wallbox liefern (bei der go-e Gesamtenergie), im EVMS-Weg an EVMS, das es
-durchreicht. Ohne das Feld kann Data Insight die Herkunft der Ladeenergie nicht bestimmen.
+durchreicht. Seit 07.12.2026 in den Watt-Wegen umgesetzt. Ohne das Feld kann Data Insight die Herkunft der Ladeenergie nicht bestimmen.
 Bei der Hardware-Abnahme prüfen: Auflösung, Verhalten bei Neustart und Reset.

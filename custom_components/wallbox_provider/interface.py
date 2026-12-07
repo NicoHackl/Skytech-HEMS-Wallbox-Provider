@@ -13,6 +13,12 @@ Gesperrt (vom User festgelegt, 20.10.2026): nicht erreichbar (`nicht_erreichbar`
 manuell sperrt nicht. Ein unbekannter Wert (`None`) ist keine Sperre. SkytechHEMS nimmt eine
 gesperrte Wallbox aus der Verteilung und schreibt 0 A.
 
+**Watt-Wege** (Watt-Ladeprotokoll 1, Vertrag EVMS ↔ Provider 0.4): Für Wallboxen mit Befehlsweg
+`hems_watt` oder `evms` kommen `ladevertrag_version`, `instanz_id` und je Präfix die
+Rückmeldefelder dazu (Zähler, Zuordnung, Istleistung, Grenzen, Zählerstand, Steckzustand,
+Befehlsweg, RFID-Scan). Im Watt-Weg sperrt auch die Betriebsart manuell (`manuell`), weil der
+Provider dann kein Budget annimmt.
+
 Weil der Sensor über alle Config-Entries geht, ist er keine Registry-Entität, sondern wird per
 `hass.states.async_set` geschrieben — wie die Schnittstellen von SkytechHEMS und des
 Battery-Providers.
@@ -20,6 +26,7 @@ Battery-Providers.
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
@@ -35,6 +42,10 @@ INTERFACE_ENTITY_ID = "sensor.wallbox_provider_schnittstelle"
 INTERFACE_VERSION = 1
 LOCK_UNREACHABLE = "nicht_erreichbar"
 LOCK_NO_VEHICLE = "kein_fahrzeug"
+LOCK_MANUAL = "manuell"
+# Watt-Ladeprotokoll 1: neue Prozesskennung bei jedem Start von Home Assistant.
+CHARGING_PROTOCOL_VERSION = 1
+INSTANCE_ID = uuid.uuid4().hex
 _NO_FAULT = "kein_fehler"
 _DATA_KEY = "interface"
 
@@ -90,6 +101,11 @@ class WallboxProviderInterface:
             reasons = lock_reasons(coordinator)
             attributes[f"{prefix}_freigabe"] = not reasons
             attributes[f"{prefix}_sperrgrund"] = ", ".join(reasons) or None
+            control = coordinator.control
+            if control is not None and control.is_watt:
+                attributes["ladevertrag_version"] = CHARGING_PROTOCOL_VERSION
+                attributes["instanz_id"] = INSTANCE_ID
+                attributes.update(control.feedback())
         state = ",".join(self._members)
         if self._last_written == (state, attributes):
             return
@@ -107,4 +123,7 @@ def lock_reasons(coordinator: WallboxCoordinator) -> list[str]:
         reasons.append(data.fault)
     if data.vehicle_connected is False:
         reasons.append(LOCK_NO_VEHICLE)
+    control = coordinator.control
+    if control is not None and control.is_watt and not control.hems_enabled:
+        reasons.append(LOCK_MANUAL)
     return reasons

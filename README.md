@@ -32,11 +32,12 @@ gemeinsamen Regeln stehen im
 
 Weitere Doku: [docs/README.md](docs/README.md).
 
-## Geplante Erweiterung EVMS
+## Erweiterung EVMS und Watt
 
 Die [Watt-Anbindung](contract/contract_hems_wallbox_provider/watt_contract.md) und
 [EVMS-/RFID-Schnittstelle](contract/contract_evms_wallbox_provider/contract_evms_wallbox_provider.md)
-sind vorbereitet, aber im Provider noch nicht implementiert. Aktuell gilt weiter
-der Ampere-Betrieb. Finalisierung und Abnahme nach Lieferung der go-e.
+sind seit 07.12.2026 in Software umgesetzt: beim Einrichten den Befehlsweg „SkytechHEMS in
+Watt“ oder „Skytech EVMS“ wählen. Bestehende Wallboxen bleiben im Ampere-Betrieb (veraltet).
+RFID und die Abnahme folgen nach Lieferung der go-e.
 
 Einstieg für die weitere Arbeit: [EVMS-Plan und offene Punkte](docs/evms-plan.md).

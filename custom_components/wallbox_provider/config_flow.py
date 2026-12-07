@@ -23,24 +23,32 @@ from homeassistant.helpers.selector import (
 from . import build_adapter
 from .adapters.base import WallboxAdapterError, WallboxFirmwareError
 from .const import (
+    CONF_CONTROL_PATH,
     CONF_DISPLAY_NAME,
     CONF_HEMS_ENTITY_PREFIX,
     CONF_HEMS_TIMEOUT_FACTOR,
     CONF_KEEPALIVE,
     CONF_MANUFACTURER,
     CONF_PHASE_MODE,
+    CONF_PHASE_SWITCH_DELAY,
     CONF_PROTOCOL,
     CONF_UNIT_ID,
     CONF_UPDATE_INTERVAL,
+    CONTROL_PATH_HEMS_WATT,
+    CONTROL_PATH_MANUAL,
+    CONTROL_PATHS,
     DEFAULT_KEEPALIVE_SECONDS,
+    DEFAULT_PHASE_SWITCH_DELAY_SECONDS,
     DEFAULT_UNIT_ID,
     DEFAULT_UPDATE_INTERVAL_SECONDS,
     DOMAIN,
     GOE_MODBUS_DEFAULT_PORT,
     MANUFACTURER_GOE,
     MAX_KEEPALIVE_SECONDS,
+    MAX_PHASE_SWITCH_DELAY_SECONDS,
     MAX_UPDATE_INTERVAL_SECONDS,
     MIN_KEEPALIVE_SECONDS,
+    MIN_PHASE_SWITCH_DELAY_SECONDS,
     MIN_UPDATE_INTERVAL_SECONDS,
     PHASE_MODE_AUTOMATIC,
     PHASE_MODES,
@@ -49,6 +57,14 @@ from .const import (
 from .heartbeat import DEFAULT_TIMEOUT_FACTOR, MAX_TIMEOUT_FACTOR, MIN_TIMEOUT_FACTOR
 
 _LOGGER = logging.getLogger(__name__)
+
+_CONTROL_PATH_SELECTOR = SelectSelector(
+    SelectSelectorConfig(
+        options=list(CONTROL_PATHS),
+        mode=SelectSelectorMode.DROPDOWN,
+        translation_key="control_path",
+    )
+)
 
 _PHASE_MODE_SELECTOR = SelectSelector(
     SelectSelectorConfig(
@@ -84,14 +100,18 @@ class WallboxConfigFlow(ConfigFlow, domain=DOMAIN):
                 MIN_UPDATE_INTERVAL_SECONDS, MAX_UPDATE_INTERVAL_SECONDS,
                 errors, "invalid_update_interval",
             )
+            prefix = (user_input.get(CONF_HEMS_ENTITY_PREFIX) or "").strip() or None
+            control_path = user_input.get(CONF_CONTROL_PATH, CONTROL_PATH_HEMS_WATT)
+            if control_path != CONTROL_PATH_MANUAL and not prefix:
+                errors[CONF_HEMS_ENTITY_PREFIX] = "prefix_required"
             data = {
                 CONF_MANUFACTURER: MANUFACTURER_GOE,
                 CONF_PROTOCOL: PROTOCOL_GOE_MODBUS,
                 CONF_HOST: user_input[CONF_HOST].strip(),
                 CONF_PORT: user_input[CONF_PORT],
                 CONF_UNIT_ID: user_input.get(CONF_UNIT_ID, DEFAULT_UNIT_ID),
-                CONF_HEMS_ENTITY_PREFIX: (user_input.get(CONF_HEMS_ENTITY_PREFIX) or "").strip()
-                or None,
+                CONF_HEMS_ENTITY_PREFIX: prefix,
+                CONF_CONTROL_PATH: control_path,
                 CONF_PHASE_MODE: user_input.get(CONF_PHASE_MODE, PHASE_MODE_AUTOMATIC),
             }
             if not errors:
@@ -116,6 +136,9 @@ class WallboxConfigFlow(ConfigFlow, domain=DOMAIN):
                     vol.Required(CONF_HOST): str,
                     vol.Required(CONF_PORT, default=GOE_MODBUS_DEFAULT_PORT): int,
                     vol.Optional(CONF_UNIT_ID, default=DEFAULT_UNIT_ID): int,
+                    vol.Required(
+                        CONF_CONTROL_PATH, default=CONTROL_PATH_HEMS_WATT
+                    ): _CONTROL_PATH_SELECTOR,
                     vol.Optional(CONF_HEMS_ENTITY_PREFIX): str,
                     vol.Required(
                         CONF_PHASE_MODE, default=PHASE_MODE_AUTOMATIC
@@ -179,6 +202,11 @@ class WallboxOptionsFlow(OptionsFlow):
                     user_input, CONF_HEMS_TIMEOUT_FACTOR, DEFAULT_TIMEOUT_FACTOR,
                     MIN_TIMEOUT_FACTOR, MAX_TIMEOUT_FACTOR, errors, "invalid_hems_timeout_factor",
                 )
+                data[CONF_PHASE_SWITCH_DELAY] = _check_range(
+                    user_input, CONF_PHASE_SWITCH_DELAY, DEFAULT_PHASE_SWITCH_DELAY_SECONDS,
+                    MIN_PHASE_SWITCH_DELAY_SECONDS, MAX_PHASE_SWITCH_DELAY_SECONDS,
+                    errors, "invalid_phase_switch_delay",
+                )
             if not errors:
                 return self.async_create_entry(title="", data=data)
 
@@ -196,6 +224,14 @@ class WallboxOptionsFlow(OptionsFlow):
                 vol.Optional(
                     CONF_HEMS_TIMEOUT_FACTOR,
                     default=options.get(CONF_HEMS_TIMEOUT_FACTOR, DEFAULT_TIMEOUT_FACTOR),
+                )
+            ] = int
+            schema[
+                vol.Optional(
+                    CONF_PHASE_SWITCH_DELAY,
+                    default=options.get(
+                        CONF_PHASE_SWITCH_DELAY, DEFAULT_PHASE_SWITCH_DELAY_SECONDS
+                    ),
                 )
             ] = int
         return self.async_show_form(step_id="init", data_schema=vol.Schema(schema), errors=errors)
