@@ -126,6 +126,21 @@ async def test_manuell_sperrt_im_watt_weg(hass: HomeAssistant, monkeypatch) -> N
     assert attrs[f"{PREFIX}_befehlsweg"] == "manuell"
 
 
+async def test_wechsel_des_befehlsgebers_neue_zuordnung(hass: HomeAssistant, monkeypatch) -> None:
+    entry, adapter = await _start(hass, monkeypatch, "hems_watt")
+    control = entry.runtime_data.control
+    hass.states.async_set(WATT_ENTITY, "5000")
+    await _hems(hass, _ziel(entry, 5000))
+    old = control.assignment
+    await control.async_set_hems_enabled(False)
+    await control.async_set_hems_enabled(True)
+    assert control.assignment != old
+    await _hems(hass, {PREFIX: {"anbindung": "wallbox_provider", "leistung_w": 5000,
+                                "zuordnung_id": old}})
+    assert adapter.calls[-1] == ("allow", False)
+    assert control.status == "keine_bestaetigung"
+
+
 async def test_ampere_weg_ohne_protokollfelder(hass: HomeAssistant, monkeypatch) -> None:
     await setup_entry(hass, monkeypatch)
     attrs = hass.states.get(INTERFACE_ENTITY_ID).attributes

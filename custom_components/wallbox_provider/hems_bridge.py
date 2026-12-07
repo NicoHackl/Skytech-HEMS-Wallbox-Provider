@@ -353,7 +353,11 @@ class WallboxControl:
     # ------------------------------------------------------------------ Bedienung
 
     async def async_set_hems_enabled(self, enabled: bool) -> None:
-        self._hems_enabled = enabled and self._prefix is not None
+        enabled = enabled and self._prefix is not None
+        if self._watt and enabled != self._hems_enabled:
+            # Wechsel des wirksamen Befehlsgebers entwertet alte Budgets (Vertrag EVMS ↔ Provider).
+            self._assignment = uuid.uuid4().hex
+        self._hems_enabled = enabled
         await self.async_apply()
 
     async def async_set_manual_current(self, current_a: int) -> None:
