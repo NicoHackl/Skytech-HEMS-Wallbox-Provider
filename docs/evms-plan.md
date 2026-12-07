@@ -58,7 +58,7 @@ festhalten und daraus mit EVMS das Feldschema und die Gültigkeitsfristen ableit
 
 | Verbindung | Datei | Stand |
 |---|---|---|
-| HEMS → Provider, bisher | [Ampere-Vertrag 2.1](../contract/contract_hems_wallbox_provider/contract_hems_wallbox_provider.md) | Software implementiert, Hardware offen |
+| HEMS → Provider, bisher | [Ampere-Vertrag 2.1](../contract/contract_hems_wallbox_provider/contract_hems_wallbox_provider.md) | Veraltet seit 07.12.2026, entfällt mit P4 |
 | HEMS → Provider, neu | [Watt-Vertrag](../contract/contract_hems_wallbox_provider/watt_contract.md) | HEMS implementiert, Provider noch Entwurf |
 | HEMS-Wattprotokoll | [Protokoll 1](../contract/contract_hems_wallbox_provider/charging_protocol.md) | Rückmeldungen und Zuordnungsbestätigung spezifiziert |
 | EVMS ↔ Provider | [Vertrag 0.3](../contract/contract_evms_wallbox_provider/contract_evms_wallbox_provider.md) | Beidseitiger Entwurf |
@@ -73,7 +73,8 @@ und HEMS–EVMS sind im [EVMS-Vertragsindex](https://github.com/NicoHackl/Skytec
    erneut, Scan während Laden, Neustart und Ansteckreihenfolge.
 3. Entscheiden, ob Modbus genügt oder die lokale API für Scan-Zeitpunkt/UID nötig ist.
    Keine alte UID als neuen Scan behandeln, führende Nullen und UID-Länge erhalten.
-4. Wattumsetzung, Phasenwechsel, dynamische Grenzen und Ausfallverhalten implementieren.
+4. Wattumsetzung, Phasenwechsel, dynamische Grenzen und Ausfallverhalten implementieren;
+   im selben Arbeitspaket die Ampere-Brücke (Vertrag 2.1) entfernen (HEMS D-074).
 5. Quellenauswahl HEMS/EVMS/manuell und Zuordnungsbindung umsetzen; alte Budgets entwerten.
 6. Zusammen mit EVMS und Data Insight die vollständigen Ladeabläufe und Historie prüfen.
 7. [Hardware-Abnahme](hardware-abnahme.md) abschließen, dann gemeinsame Migration freigeben.

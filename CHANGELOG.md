@@ -8,6 +8,10 @@ Kategorien: `Hinzugefügt`, `Geändert`, `Veraltet`, `Entfernt`, `Behoben`, `Sic
 
 Einträge werden aus **Nutzersicht** formuliert.
 
+## EVMS-Vorbereitung — 07.12.2026
+
+- Ampere-Vertrag 2.1 ist veraltet: die Ampere-Brücke entfällt zusammen mit der Watt-Umsetzung (P4); danach steuert das HEMS Wallboxen nur noch in Watt.
+
 ## EVMS-Vorbereitung — 06.12.2026
 
 - Watt-Ladeprotokoll 1: neues optionales Feld `<prefix>_energie_wh` (gemessener Zählerstand der Ladeenergie in Wh). Liefert der Provider es, kann das HEMS Herkunft und Kosten der Ladeenergie in Data Insight auswerten. Im Provider noch nicht umgesetzt.
