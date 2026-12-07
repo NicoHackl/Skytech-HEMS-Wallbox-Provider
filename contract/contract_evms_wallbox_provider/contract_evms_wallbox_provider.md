@@ -1,6 +1,6 @@
 # Vertrag: Skytech EVMS ↔ Skytech HEMS Wallbox Provider
 
-**Version: 0.3 — 06.12.2026. Status: Entwurf auf beiden Seiten, Hardware offen.**
+**Version: 0.4 — 07.12.2026. Status: Entwurf auf beiden Seiten, Hardware offen.**
 
 ## Verantwortung
 
@@ -16,9 +16,10 @@ aktuelle Grenzen und Phasenfähigkeiten, Freigabe/Sperrgrund, Messfrische sowie 
 EVMS → Provider über `sensor.evms_schnittstelle`: je physischem Anschluss zugeordnete
 Fahrzeug-/Sitzungskennung, Budget in Watt, zulässige Fahrzeuggrenzen und Gültigkeit.
 
-Das konkrete Feldschema dieser beiden Richtungen ist **noch nicht implementiert**.
-Es wird nach Hardwareprüfung ergänzt. Nicht die bereits implementierte HEMS-Rückmeldung
-mit einem fertigen EVMS–Provider-Protokoll verwechseln.
+Das Feldschema steht im Abschnitt „Feldschema (0.4)“. Festgelegt am 07.12.2026: Es ist das
+Watt-Ladeprotokoll 1 (`charging_protocol.md` bei den HEMS-Verträgen beider Repos) mit EVMS als Befehlsgeber; der
+Anschluss wird über das im Provider vergebene Präfix erkannt. Was die go-e tatsächlich liefern
+kann (Zählerstand, RFID), wird an der Hardware geprüft.
 
 ## Verbindliche Semantik des Zielbilds
 
@@ -40,6 +41,49 @@ mit einem fertigen EVMS–Provider-Protokoll verwechseln.
   ist an Hardware zu prüfen. Fahrzeugplätze, RFID-Zuordnungen und die Wahl der
   betrieblichen Regelungswerte verwaltet EVMS zusammen mit dem HEMS-Ladepunkt.
   Der Provider empfängt über den gewählten Befehlsweg ein einziges Wattbudget.
+
+## Feldschema (0.4)
+
+**Anschluss.** Der Betreiber vergibt im Provider je Wallbox ein Anschluss-Präfix (Kleinbuchstaben,
+Ziffern, Unterstriche, z. B. `goe_garage`) und wählt den Befehlsweg: `hems_watt` (direkt vom HEMS),
+`evms` oder `manuell`; der bisherige Ampere-Weg (`hems_ampere`, Vertrag 2.1) ist veraltet (HEMS D-074).
+Im Weg `hems_watt` ist das Präfix das HEMS-Präfix, im Weg `evms` die Anschlusskennung, die EVMS
+mit dem HEMS-Ladepunkt verknüpft. Das Präfix bleibt beim Gerätetausch gleich.
+
+**Provider → EVMS** in `sensor.wallbox_provider_schnittstelle`, je Anschluss mit Befehlsweg
+`hems_watt` oder `evms`. Es gelten die Rückmeldefelder des Watt-Ladeprotokolls 1
+(`ladevertrag_version`, `instanz_id`, `<a>_rueckmeldung_zaehler`, `<a>_zuordnung_id`,
+`<a>_freigabe`, `<a>_sperrgrund`, `<a>_istleistung_w`, `<a>_minimum_w`, `<a>_maximum_w`,
+`<a>_energie_wh`) mit `<a>` = Anschluss-Präfix, dazu:
+
+| Attribut | Typ | Inhalt |
+|---|---|---|
+| `<a>_befehlsweg` | `hems_watt`, `evms`, `manuell` | Konfigurierter Befehlsgeber des Anschlusses |
+| `<a>_verbunden` | Bool oder null | Fahrzeug angesteckt; null = unbekannt |
+| `<a>_rfid_scan` | Objekt oder null | Jüngster Scan seit Prozessstart: `scan_id` (neu je Lesung, nie wiederverwendet), `kennung` (UID wie gelesen, Länge und führende Nullen erhalten), `gelesen_um` (Gerätezeit, sonst Empfangszeit) und `quelle`. Null, solange der Provider keine Lesung kennt |
+
+`<a>_zuordnung_id` wechselt beim Anstecken, bei einem neuen Provider-Prozess und bei jedem
+Wechsel des Befehlswegs. `<a>_minimum_w` und `<a>_maximum_w` rechnen Phasenlage, Umschaltsperre,
+Mindest- und Höchststrom ein (Umrechnung siehe unten).
+
+**EVMS → Provider** in `sensor.evms_schnittstelle`, Attribut `anschluesse`: Objekt mit Schlüssel
+`<a>` und den Feldern `zuordnung_id` (die zuletzt vom Provider gemeldete Zuordnung, an die das
+Budget gebunden ist), `leistung_w` (Wattbudget, 0 = Stopp) und `hems_prefix` (HEMS-Ladepunkt,
+aus dem das Budget stammt). Dazu das EVMS-Lebenszeichen `evms_zyklus_zaehler` und
+`evms_zyklus_intervall_s`. Der Provider liest **keinen** Helfer für den Weg `evms`.
+
+**Prüfungen des Providers vor jeder positiven Ausgabe im Weg `evms`:** EVMS-Lebenszeichen frisch
+(Frist 3 × Intervall, sonst 90 s); `zuordnung_id` gleich der eigenen aktuellen; HEMS-Lebenszeichen
+frisch und `ladeziele[hems_prefix]` mit `anbindung = evms` und `leistung_w ≥` EVMS-Budget. Fehlt
+eine Voraussetzung: Stopp. So kann EVMS ein abgelaufenes HEMS-Budget nicht verlängern.
+
+**Umrechnung Watt → Strom und Phasen (Standardwerte, an der Hardware zu prüfen).** Übernommen aus
+dem HEMS-Ampere-Modus: beim Start aus 0 W die höchste zulässige Phasenzahl, deren Mindeststrom das
+Budget trägt; während der Ladung nur umschalten, wenn die aktuelle Phasenzahl das Budget nicht
+mehr trägt (runter) oder am Höchststrom ist und eine höhere Phasenzahl es trägt (hoch); Sperrzeit
+zwischen Wechseln 300 s; Spannung je Phase gemessen, außerhalb 180–260 V oder fehlend 230 V;
+Strom = Budget / (Phasen × Spannung), immer abgerundet, nie unter dem Mindeststrom. Alle Werte im
+Provider einstellbar.
 
 ## RFID zur externen Verarbeitung
 
