@@ -1,6 +1,6 @@
 # Vertrag: Skytech EVMS ↔ Skytech HEMS Wallbox Provider
 
-**Version: 0.5 — 08.12.2026. Status: Provider implementiert und softwaregetestet (Befehlsweg `evms`, RFID-Scan noch `null`); EVMS implementiert und softwaregetestet (Add-on 0.2.0, 08.12.2026); Hardware offen.**
+**Version: 0.6 — 08.12.2026. Status: Provider implementiert und softwaregetestet (Befehlsweg `evms`, RFID-Scan noch `null`, Fahrzeugkennung nicht geliefert); EVMS implementiert und softwaregetestet (Add-on 0.2.0, 08.12.2026); Hardware offen.**
 
 ## Verantwortung
 
@@ -60,6 +60,7 @@ mit dem HEMS-Ladepunkt verknüpft. Das Präfix bleibt beim Gerätetausch gleich.
 |---|---|---|
 | `<a>_befehlsweg` | `hems_watt`, `evms`, `manuell` | Konfigurierter Befehlsgeber des Anschlusses |
 | `<a>_verbunden` | Bool oder null | Fahrzeug angesteckt; null = unbekannt |
+| `<a>_fahrzeugkennung` | String oder null, optional | Vom Fahrzeug gemeldete, über Anschlüsse hinweg wiedererkennbare Kennung (z. B. aus ISO 15118), wie gelesen. Fehlt oder null, wenn das Gerät keine liefert. Seit 0.6; der Provider liefert sie noch nicht (go-e: an der Hardware zu prüfen) |
 | `<a>_rfid_scan` | Objekt oder null | Jüngster Scan seit Prozessstart: `scan_id` (neu je Lesung, nie wiederverwendet), `kennung` (UID wie gelesen, Länge und führende Nullen erhalten), `gelesen_um` (Gerätezeit, sonst Empfangszeit) und `quelle`. Null, solange der Provider keine Lesung kennt |
 
 `<a>_zuordnung_id` wechselt beim Anstecken, bei einem neuen Provider-Prozess und bei jedem
@@ -110,6 +111,11 @@ Modbus `RFID_CARD` dokumentiert die letzte UID, aber keinen Ereigniszähler.
 Die lokale API listet `lri`, `lrr` und `rde`; Firmwareunterstützung, Zugriffsbedingungen
 und Nebenwirkungen sind offen. Kartenfreigabe (`UNLOCKED_BY`) ist etwas anderes als UID.
 Normierung muss UID-Länge und führende Nullen erhalten; niemals einfach Nullen abschneiden.
+
+**Erkennung (08.12.2026).** Eine Fahrzeugkennung der Wallbox hat Vorrang vor RFID; RFID ist der
+Ersatz, solange das Gerät keine liefert (Entscheidung 21.10.2026, bestätigt 08.12.2026). Dieselbe
+Karte ordnet ein Fahrzeug nur einem laufenden Vorgang zu; an einem zweiten Ladepunkt gibt es nur
+einen Hinweis. Unbekannte Kennungen ignoriert EVMS.
 
 Quellen, geprüft am 21.10.2026:
 - [go-e Modbus](https://github.com/goecharger/go-eCharger-API-v2/blob/main/modbus-en.md)

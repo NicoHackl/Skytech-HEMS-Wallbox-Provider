@@ -10,6 +10,8 @@ Einträge werden aus **Nutzersicht** formuliert.
 
 ## EVMS-Vorbereitung — 08.12.2026
 
+- Vertrag EVMS-Provider 0.6: neues optionales Feld `<a>_fahrzeugkennung` (Fahrzeugkennung der Wallbox, Vorrang vor RFID). Der Provider liefert es noch nicht; ob die go-e eine Kennung kennt, wird an der Hardware geprüft.
+
 - Vertrag EVMS-Provider 0.5 und Watt-Ladeprotokoll 1: Das EVMS ist in Software implementiert (Add-on 0.2.0). Im Provider ändert sich nichts.
 
 - **Geändert:** Ändert das HEMS das Ladebudget, stoppt die Wallbox nicht mehr kurz. Sie übernimmt den neuen Wert sofort, sobald das HEMS den Steckvorgang bestätigt hat – wie beim Battery-Provider (Watt-Ladeprotokoll 1, Pflicht 4). Ein Budget von 0 stoppt weiter sofort.
