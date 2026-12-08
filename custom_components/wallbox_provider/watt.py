@@ -1,7 +1,7 @@
 """watt.py — Watt-Ladeprotokoll 1 im Provider: Budget prüfen, in Strom und Phasen umrechnen.
 
 Verträge: Watt-Ladeprotokoll 1 (`contract/contract_hems_wallbox_provider/charging_protocol.md`)
-und EVMS ↔ Provider 0.4. Die Umrechnung übernimmt die Regel des HEMS-Ampere-Modus (Standardwerte,
+und EVMS ↔ Provider 0.5. Die Umrechnung übernimmt die Regel des HEMS-Ampere-Modus (Standardwerte,
 an der Hardware zu prüfen):
 
 - Start aus 0 W: höchste zulässige Phasenzahl, deren Mindeststrom das Budget trägt.
@@ -128,7 +128,13 @@ def _number(value: Any) -> float | None:
 def hems_watt_budget(
     helper: str | None, hems_attributes: Mapping[str, Any] | None, prefix: str, assignment: str
 ) -> tuple[float, str | None]:
-    """Budget im Weg `hems_watt`: Helfer und bestätigtes Budget müssen übereinstimmen."""
+    """Budget im Weg `hems_watt`: der Helfer, solange der HEMS-Commit Weg und Zuordnung bestätigt.
+
+    Pflicht 4 des Watt-Ladeprotokolls (seit 08.12.2026): Der Betrag kommt aus dem Helfer, wie beim
+    Battery-Provider. Das HEMS schreibt erst den Helfer und veröffentlicht dann den Commit; ein
+    Vergleich der Beträge hätte bei jeder Budgetänderung kurz gestoppt. Ein Commit mit 0 stoppt
+    weiter sofort.
+    """
     try:
         value = float(helper) if helper is not None else None
     except (TypeError, ValueError):
@@ -143,8 +149,10 @@ def hems_watt_budget(
     ):
         return 0.0, PROBLEM_NO_CONFIRMATION
     confirmed = _number(target.get("leistung_w"))
-    if confirmed is None or abs(confirmed - value) > 0.5:
+    if confirmed is None or confirmed < 0:
         return 0.0, PROBLEM_NO_CONFIRMATION
+    if confirmed == 0:
+        return 0.0, None
     return value, None
 
 
@@ -154,7 +162,7 @@ def evms_budget(
     connector: str,
     assignment: str,
 ) -> tuple[float, str | None]:
-    """Budget im Weg `evms`: an die eigene Zuordnung gebunden und durch das HEMS gedeckt."""
+    """Budget im Weg `evms`: an die eigene Zuordnung gebunden und durch das HEMS gedeckelt."""
     entry = ((evms_attributes or {}).get("anschluesse") or {}).get(connector)
     if not isinstance(entry, Mapping) or entry.get("zuordnung_id") != assignment:
         return 0.0, PROBLEM_NO_CONFIRMATION
@@ -174,7 +182,9 @@ def evms_budget(
         if isinstance(hems, Mapping) and hems.get("anbindung") == "evms"
         else None
     )
-    if granted is None or granted + 0.5 < budget:
-        # EVMS darf ein abgelaufenes oder kleineres HEMS-Budget nicht verlängern.
+    if granted is None or granted < 0:
         return 0.0, PROBLEM_NO_HEMS_BUDGET
-    return budget, None
+    # Das kleinere gilt (Vertrag 0.5): EVMS kann ein HEMS-Budget weder verlängern noch
+    # überschreiten, und ein Hochregeln, das das HEMS erst im nächsten Commit bestätigt, stoppt
+    # nicht mehr kurz.
+    return min(budget, granted), None

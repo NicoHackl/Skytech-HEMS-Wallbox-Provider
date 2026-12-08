@@ -1,6 +1,6 @@
 # Vertrag: Skytech EVMS ↔ Skytech HEMS Wallbox Provider
 
-**Version: 0.4 — 07.12.2026. Status: Provider implementiert und softwaregetestet (Befehlsweg `evms`, RFID-Scan noch `null`); EVMS Entwurf; Hardware offen.**
+**Version: 0.5 — 08.12.2026. Status: Provider implementiert und softwaregetestet (Befehlsweg `evms`, RFID-Scan noch `null`); EVMS Entwurf; Hardware offen.**
 
 ## Verantwortung
 
@@ -74,8 +74,10 @@ aus dem das Budget stammt). Dazu das EVMS-Lebenszeichen `evms_zyklus_zaehler` un
 
 **Prüfungen des Providers vor jeder positiven Ausgabe im Weg `evms`:** EVMS-Lebenszeichen frisch
 (Frist 3 × Intervall, sonst 90 s); `zuordnung_id` gleich der eigenen aktuellen; HEMS-Lebenszeichen
-frisch und `ladeziele[hems_prefix]` mit `anbindung = evms` und `leistung_w ≥` EVMS-Budget. Fehlt
-eine Voraussetzung: Stopp. So kann EVMS ein abgelaufenes HEMS-Budget nicht verlängern.
+frisch und `ladeziele[hems_prefix]` mit `anbindung = evms`. Fehlt eine Voraussetzung: Stopp.
+Wirksam ist das kleinere von EVMS-Budget und HEMS-`leistung_w` (seit 08.12.2026; vorher Stopp,
+wenn das EVMS-Budget höher war, was bei jedem Hochregeln kurz stoppte). HEMS 0 ⇒ Stopp. So kann
+EVMS ein abgelaufenes oder kleineres HEMS-Budget weder verlängern noch überschreiten.
 
 **Umrechnung Watt → Strom und Phasen (Standardwerte, an der Hardware zu prüfen).** Übernommen aus
 dem HEMS-Ampere-Modus: beim Start aus 0 W die höchste zulässige Phasenzahl, deren Mindeststrom das

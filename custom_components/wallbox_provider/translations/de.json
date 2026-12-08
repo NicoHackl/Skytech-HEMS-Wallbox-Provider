@@ -143,7 +143,7 @@
           "evms": "EVMS",
           "kein_evms_lebenszeichen": "Kein EVMS-Lebenszeichen",
           "keine_bestaetigung": "Budget nicht bestätigt",
-          "hems_budget_fehlt": "Kein gedecktes HEMS-Budget"
+          "hems_budget_fehlt": "Kein HEMS-Budget"
         }
       }
     },

@@ -8,6 +8,11 @@ Kategorien: `Hinzugefügt`, `Geändert`, `Veraltet`, `Entfernt`, `Behoben`, `Sic
 
 Einträge werden aus **Nutzersicht** formuliert.
 
+## EVMS-Vorbereitung — 08.12.2026
+
+- **Geändert:** Ändert das HEMS das Ladebudget, stoppt die Wallbox nicht mehr kurz. Sie übernimmt den neuen Wert sofort, sobald das HEMS den Steckvorgang bestätigt hat – wie beim Battery-Provider (Watt-Ladeprotokoll 1, Pflicht 4). Ein Budget von 0 stoppt weiter sofort.
+- **Geändert:** Im Befehlsweg „Skytech EVMS“ lädt die Wallbox mit dem kleineren von EVMS- und HEMS-Budget, statt zu stoppen, wenn das EVMS mehr vorgibt (Vertrag EVMS-Provider 0.5).
+
 ## EVMS-Vorbereitung — 07.12.2026
 
 - **Entfernt: Ampere-Steuerung durch SkytechHEMS** (Ampere- und Phasenhelfer). Wallboxen ohne Befehlsweg laufen jetzt als „SkytechHEMS in Watt“ und laden erst, wenn das HEMS sie in der Klasse „Wallbox“ mit Wattbudget führt. Der Befehlsweg lässt sich in den Optionen umstellen. **Nur zusammen mit SkytechHEMS aktualisieren.**
@@ -15,7 +20,7 @@ Einträge werden aus **Nutzersicht** formuliert.
 - Neue Option **Sperrzeit zwischen zwei Phasenwechseln** (Standard 300 s).
 - Im Watt-Weg beginnt nach dem Umschalten zwischen HEMS-/EVMS-Steuerung und „manuell“ eine neue Zuordnung; ein zuvor bestätigtes Budget gilt dann nicht mehr.
 - Die Schnittstelle meldet in den Watt-Wegen Istleistung, nutzbare Grenzen, Zählerstand der Ladeenergie, Steckzustand und Befehlsweg; im Watt-Weg sperrt die Betriebsart „manuell“ die Zuteilung.
-- Neue Zustände der Steuerung: „EVMS“, „Kein EVMS-Lebenszeichen“, „Budget nicht bestätigt“, „Kein gedecktes HEMS-Budget“.
+- Neue Zustände der Steuerung: „EVMS“, „Kein EVMS-Lebenszeichen“, „Budget nicht bestätigt“, „Kein HEMS-Budget“ (bis 08.12.2026: „Kein gedecktes HEMS-Budget“).
 - Vertrag EVMS-Provider 0.4: Feldschema festgelegt – Rückmeldung je Anschluss nach Watt-Ladeprotokoll 1 plus Steckzustand, Befehlsweg und RFID-Scan; Budget vom EVMS in `sensor.evms_schnittstelle`; Standardwerte für die Umrechnung Watt → Strom/Phasen.
 - Ampere-Vertrag 2.1 ist veraltet: die Ampere-Brücke entfällt zusammen mit der Watt-Umsetzung (P4); danach steuert das HEMS Wallboxen nur noch in Watt.
 

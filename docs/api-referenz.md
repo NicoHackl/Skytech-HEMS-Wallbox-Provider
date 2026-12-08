@@ -42,7 +42,7 @@ getrennt. Attribute je Wallbox `<prefix>_freigabe` (Bool) und `<prefix>_sperrgru
 Verbindlich: [Vertrag, Abschnitt Schnittstellen-Entität](../contract/contract_hems_wallbox_provider/contract_hems_wallbox_provider.md#provider--hems-sensorwallbox_provider_schnittstelle) (weiter gültig).
 In den Watt-Wegen (`hems_watt`, `evms`) kommen `ladevertrag_version`, `instanz_id` und je
 Wallbox die Rückmeldefelder nach [Protokoll 1](../contract/contract_hems_wallbox_provider/charging_protocol.md)
-und [EVMS-Vertrag 0.4](../contract/contract_evms_wallbox_provider/contract_evms_wallbox_provider.md)
+und [EVMS-Vertrag 0.5](../contract/contract_evms_wallbox_provider/contract_evms_wallbox_provider.md)
 dazu; Sperrgrund zusätzlich `manuell`.
 
 ## `WallboxAdapter`-Protocol (`adapters/base.py`)

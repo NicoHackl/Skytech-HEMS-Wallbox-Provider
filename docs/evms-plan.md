@@ -33,7 +33,7 @@ Energie je Vorgang, Fahrzeug, Gastkennung und Ladepunkt auswerten.
 **Ohne EVMS** steuert das HEMS die Wallbox direkt in Watt (Befehlsweg `hems_watt`,
 seit 07.12.2026 in beiden Projekten implementiert, Hardware offen). Der Betreiber
 hinterlegt das HEMS-Gerätepräfix im Provider. Der Provider liest den Watt-Helfer,
-prüft Bestätigung und Lebenszeichen und setzt das Budget in Strom und Phasen um.
+prüft Zuordnungsbestätigung und Lebenszeichen und setzt das Budget in Strom und Phasen um.
 Die direkte Ampere-Steuerung ist entfallen (D-009).
 
 ## Sollzustand und Abnahme der Watt-Ansteuerung

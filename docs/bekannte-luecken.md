@@ -37,9 +37,8 @@ nicht an echter Hardware geprüft. Offen:
   Änderung von `sensor.evms_schnittstelle` geprüft, nicht im eigenen 5-s-Takt wie beim HEMS.
 - **Zuordnung** wechselt beim Anstecken und bei jedem Neustart; ein Fahrzeugwechsel ohne
   Abstecken wird nicht erkannt.
-- **Kurzer Stopp bei Budgetänderung:** Das HEMS schreibt erst den Watt-Helfer und bestätigt
-  ihn danach in `ladeziele`. Dazwischen passen Helfer und Bestätigung nicht zusammen, und der
-  Provider stoppt vertragsgemäß kurz (Watt-Ladeprotokoll 1, Pflicht 4). An der Hardware
-  prüfen, ob das die Ladung unterbricht.
+- **Kein Betragsabgleich mehr (seit 08.12.2026):** Im Weg `hems_watt` gilt der Helfer, sobald
+  `ladeziele` Weg und Zuordnung bestätigt — wie beim Battery-Provider. Ein von Hand verstellter
+  Helfer wird damit übernommen. Im Weg `evms` gilt das kleinere von EVMS- und HEMS-Budget.
 
 Einstieg für die weitere Arbeit: [EVMS-Plan und offene Punkte](evms-plan.md).

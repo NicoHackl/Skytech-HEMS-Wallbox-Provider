@@ -51,7 +51,7 @@ HEARTBEAT_CHECK_INTERVAL: Final = timedelta(seconds=5)
 # der go-e-Doku für das flüchtige Stromregister.
 FALLBACK_MAX_CURRENT_A: Final = 32
 
-# Befehlsweg je Wallbox (Vertrag EVMS ↔ Provider 0.4). Ohne Eintrag (vor D-009 eingerichtet):
+# Befehlsweg je Wallbox (Vertrag EVMS ↔ Provider 0.5). Ohne Eintrag (vor D-009 eingerichtet):
 # mit Präfix `hems_watt`, ohne Präfix manuell. Den Ampere-Weg gibt es nicht mehr (D-009).
 CONF_CONTROL_PATH: Final = "control_path"
 CONTROL_PATH_HEMS_WATT: Final = "hems_watt"

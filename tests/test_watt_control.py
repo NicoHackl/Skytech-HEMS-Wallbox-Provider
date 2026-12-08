@@ -1,4 +1,4 @@
-"""Watt-Wege `hems_watt` und `evms` an der laufenden Integration (Vertrag EVMS ↔ Provider 0.4)."""
+"""Watt-Wege `hems_watt` und `evms` an der laufenden Integration (Vertrag EVMS ↔ Provider 0.5)."""
 
 from __future__ import annotations
 

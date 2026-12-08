@@ -99,9 +99,37 @@ async def test_phasenmodus_nur_bei_aenderung(hass: HomeAssistant, monkeypatch) -
     adapter.calls.clear()
 
     await set_budget(hass, entry, 8280)
-    # HEMS schreibt erst den Helfer, dann die Bestätigung: dazwischen kurz Stopp (Vertrag).
-    assert adapter.calls[-2:] == [("current", 12), ("allow", True)]
+    assert ("current", 12) in adapter.calls
+    assert ("allow", False) not in adapter.calls  # kein Zwischenstopp
     assert ("phases", 3) not in adapter.calls
+
+
+async def test_zwischenstand_stoppt_nicht(hass: HomeAssistant, monkeypatch) -> None:
+    """HEMS schreibt erst den Helfer, dann den Commit: der Helfer gilt (Pflicht 4, 08.12.2026)."""
+    entry, adapter = await setup_entry(hass, monkeypatch)
+    await hems_zyklus(hass)
+    await set_budget(hass, entry, 6900)
+    adapter.calls.clear()
+
+    hass.states.async_set(WATT_ENTITY, "4140")  # Runterregeln, Commit noch auf 6900
+    await hass.async_block_till_done()
+    assert adapter.calls[0] == ("current", 6)
+    assert ("allow", False) not in adapter.calls
+    assert _control(entry).status == "hems"
+    await set_budget(hass, entry, 6900)  # Hochregeln
+    assert ("allow", False) not in adapter.calls
+    assert adapter.calls[-2:] == [("current", 10), ("allow", True)]
+
+
+async def test_commit_null_stoppt_sofort(hass: HomeAssistant, monkeypatch) -> None:
+    entry, adapter = await setup_entry(hass, monkeypatch)
+    await hems_zyklus(hass)
+    await set_budget(hass, entry, 6900)
+    adapter.calls.clear()
+
+    await set_budget(hass, entry, 6900, 0.0)
+    assert adapter.calls[-1] == ("allow", False)
+    assert ("allow", True) not in adapter.calls
 
 
 async def test_null_nimmt_freigabe_zurueck(hass: HomeAssistant, monkeypatch) -> None:
@@ -118,7 +146,7 @@ async def test_null_nimmt_freigabe_zurueck(hass: HomeAssistant, monkeypatch) -> 
 @pytest.mark.parametrize(
     ("watt", "confirmed", "status"),
     [("-6", -6.0, "ungueltiger_sollwert"), ("abc", 0.0, "ungueltiger_sollwert"),
-     ("unavailable", 0.0, "ungueltiger_sollwert"), ("6900", 2300.0, "keine_bestaetigung")],
+     ("unavailable", 0.0, "ungueltiger_sollwert")],
 )
 async def test_ungueltiges_budget_stoppt(
     hass: HomeAssistant, monkeypatch, watt: str, confirmed: float, status: str

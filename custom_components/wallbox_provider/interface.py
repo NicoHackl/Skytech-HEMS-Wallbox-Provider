@@ -13,7 +13,7 @@ Gesperrt (vom User festgelegt, 20.10.2026): nicht erreichbar (`nicht_erreichbar`
 manuell sperrt nicht. Ein unbekannter Wert (`None`) ist keine Sperre. SkytechHEMS nimmt eine
 gesperrte Wallbox aus der Verteilung und schreibt 0 A.
 
-**Watt-Wege** (Watt-Ladeprotokoll 1, Vertrag EVMS ↔ Provider 0.4): Für Wallboxen mit Befehlsweg
+**Watt-Wege** (Watt-Ladeprotokoll 1, Vertrag EVMS ↔ Provider 0.5): Für Wallboxen mit Befehlsweg
 `hems_watt` oder `evms` kommen `ladevertrag_version`, `instanz_id` und je Präfix die
 Rückmeldefelder dazu (Zähler, Zuordnung, Istleistung, Grenzen, Zählerstand, Steckzustand,
 Befehlsweg, RFID-Scan). Im Watt-Weg sperrt auch die Betriebsart manuell (`manuell`), weil der

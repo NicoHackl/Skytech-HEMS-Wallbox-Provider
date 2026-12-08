@@ -29,7 +29,7 @@ from collections.abc import Callable, Mapping
 from typing import Any, Final
 
 STATUS_ENTITY_ID: Final = "sensor.hems_schnittstelle"
-# Lebenszeichen des EVMS (Vertrag EVMS ↔ Provider 0.4) – dieselben Regeln, eigene Attribute.
+# Lebenszeichen des EVMS (Vertrag EVMS ↔ Provider 0.5) – dieselben Regeln, eigene Attribute.
 EVMS_ENTITY_ID: Final = "sensor.evms_schnittstelle"
 FALLBACK_TIMEOUT_S: Final = 90.0
 DEFAULT_TIMEOUT_FACTOR: Final = 3

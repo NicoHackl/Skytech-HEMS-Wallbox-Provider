@@ -79,8 +79,14 @@ def test_hems_watt_bestaetigt() -> None:
     assert hems_watt_budget("4000.0", HEMS, "wallbox", "z1") == (4000.0, None)
 
 
+def test_hems_watt_zwischenstand_gilt_helfer() -> None:
+    assert hems_watt_budget("5000", HEMS, "wallbox", "z1") == (5000.0, None)
+    assert hems_watt_budget("3000", HEMS, "wallbox", "z1") == (3000.0, None)
+    zero = {"ladeziele": {"wallbox": {**HEMS["ladeziele"]["wallbox"], "leistung_w": 0}}}
+    assert hems_watt_budget("4000", zero, "wallbox", "z1") == (0.0, None)
+
+
 @pytest.mark.parametrize(("helper", "assignment", "problem"), [
-    ("3000", "z1", PROBLEM_NO_CONFIRMATION),   # Zwischenstand
     ("4000", "z2", PROBLEM_NO_CONFIRMATION),   # alte Zuordnung
     ("unknown", "z1", PROBLEM_INVALID_BUDGET),
     ("-5", "z1", PROBLEM_INVALID_BUDGET),
@@ -103,9 +109,11 @@ def test_evms_gedeckt() -> None:
     assert evms_budget(EVMS, HEMS_EV, "goe", "z1") == (3000.0, None)
 
 
-def test_evms_nicht_gedeckt() -> None:
+def test_evms_kleineres_gilt() -> None:
     small = {"ladeziele": {"ev1": {**HEMS_EV["ladeziele"]["ev1"], "leistung_w": 2000}}}
-    assert evms_budget(EVMS, small, "goe", "z1") == (0.0, PROBLEM_NO_HEMS_BUDGET)
+    assert evms_budget(EVMS, small, "goe", "z1") == (2000.0, None)
+    zero = {"ladeziele": {"ev1": {**HEMS_EV["ladeziele"]["ev1"], "leistung_w": 0}}}
+    assert evms_budget(EVMS, zero, "goe", "z1") == (0.0, None)
     assert evms_budget(EVMS, None, "goe", "z1") == (0.0, PROBLEM_NO_HEMS_BUDGET)
 
 

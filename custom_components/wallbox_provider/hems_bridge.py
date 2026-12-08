@@ -1,6 +1,6 @@
 """hems_bridge.py — Betriebsart, Befehlsweg und Befehlsfolge an die Wallbox.
 
-Verträge: Watt-Ladeprotokoll 1, EVMS ↔ Provider 0.4 und die weiter gültigen Abschnitte des
+Verträge: Watt-Ladeprotokoll 1, EVMS ↔ Provider 0.5 und die weiter gültigen Abschnitte des
 früheren Ampere-Vertrags (Lebenszeichen, Betriebsart). Den Ampere-Weg gibt es seit
 07.12.2026 nicht mehr (D-009, HEMS D-074).
 
@@ -22,10 +22,11 @@ Der Phasenmodus wird nur geschrieben, wenn er vom zuletzt erfolgreich geschriebe
 nach dem Start also einmal. Das Neuschreiben fasst ihn sonst nicht an, damit die Wallbox nicht
 bei jedem Takt einen Umschaltwunsch erhält.
 
-**Watt-Wege** (Watt-Ladeprotokoll 1, Vertrag EVMS ↔ Provider 0.4): Im Befehlsweg `hems_watt`
-kommt das Budget aus `input_number.ems_<prefix>_anforderung_leistung_w` und muss in
-`sensor.hems_schnittstelle → ladeziele` für die eigene Zuordnung bestätigt sein; im Weg `evms`
-kommt es aus `sensor.evms_schnittstelle → anschluesse` und muss vom HEMS gedeckt sein. Die
+**Watt-Wege** (Watt-Ladeprotokoll 1, Vertrag EVMS ↔ Provider 0.5): Im Befehlsweg `hems_watt`
+kommt das Budget aus `input_number.ems_<prefix>_anforderung_leistung_w`; `sensor.hems_schnittstelle
+→ ladeziele` muss Weg und eigene Zuordnung bestätigen (der Betrag zählt aus dem Helfer, damit ein
+Zwischenstand zwischen Helfer und Commit nicht stoppt). Im Weg `evms` kommt es aus
+`sensor.evms_schnittstelle → anschluesse`, gedeckelt auf das HEMS-Budget. Die
 Umrechnung in Strom und Phasen steht in `watt.py`. Der Provider vergibt je Anstecken und je
 Prozessstart eine neue Zuordnungskennung und zählt jede neue Messung (Rückmeldung).
 """
