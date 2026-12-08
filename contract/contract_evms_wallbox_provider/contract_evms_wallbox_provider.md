@@ -1,6 +1,6 @@
 # Vertrag: Skytech EVMS ↔ Skytech HEMS Wallbox Provider
 
-**Version: 0.5 — 08.12.2026. Status: Provider implementiert und softwaregetestet (Befehlsweg `evms`, RFID-Scan noch `null`); EVMS Entwurf; Hardware offen.**
+**Version: 0.5 — 08.12.2026. Status: Provider implementiert und softwaregetestet (Befehlsweg `evms`, RFID-Scan noch `null`); EVMS implementiert und softwaregetestet (Add-on 0.2.0, 08.12.2026); Hardware offen.**
 
 ## Verantwortung
 
