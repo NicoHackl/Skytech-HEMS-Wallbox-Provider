@@ -162,7 +162,7 @@ def evms_budget(
     connector: str,
     assignment: str,
 ) -> tuple[float, str | None]:
-    """Budget im Weg `evms`: an die eigene Zuordnung gebunden und durch das HEMS gedeckelt."""
+    """Budget im Weg `evms`: an die eigene Zuordnung gebunden, vom HEMS für diesen Weg vergeben."""
     entry = ((evms_attributes or {}).get("anschluesse") or {}).get(connector)
     if not isinstance(entry, Mapping) or entry.get("zuordnung_id") != assignment:
         return 0.0, PROBLEM_NO_CONFIRMATION
@@ -184,7 +184,8 @@ def evms_budget(
     )
     if granted is None or granted < 0:
         return 0.0, PROBLEM_NO_HEMS_BUDGET
-    # Das kleinere gilt (Vertrag 0.5): EVMS kann ein HEMS-Budget weder verlängern noch
-    # überschreiten, und ein Hochregeln, das das HEMS erst im nächsten Commit bestätigt, stoppt
-    # nicht mehr kurz.
-    return min(budget, granted), None
+    if granted == 0:
+        return 0.0, None  # Null im HEMS-Commit gilt sofort.
+    # Kein Betragsabgleich (Vertrag 0.5): das EVMS darf das HEMS-Budget nur kürzen und gilt
+    # wie der Helfer im Weg hems_watt; geprüft werden Weg, Zuordnung und Lebenszeichen.
+    return budget, None

@@ -75,9 +75,10 @@ aus dem das Budget stammt). Dazu das EVMS-Lebenszeichen `evms_zyklus_zaehler` un
 **Prüfungen des Providers vor jeder positiven Ausgabe im Weg `evms`:** EVMS-Lebenszeichen frisch
 (Frist 3 × Intervall, sonst 90 s); `zuordnung_id` gleich der eigenen aktuellen; HEMS-Lebenszeichen
 frisch und `ladeziele[hems_prefix]` mit `anbindung = evms`. Fehlt eine Voraussetzung: Stopp.
-Wirksam ist das kleinere von EVMS-Budget und HEMS-`leistung_w` (seit 08.12.2026; vorher Stopp,
-wenn das EVMS-Budget höher war, was bei jedem Hochregeln kurz stoppte). HEMS 0 ⇒ Stopp. So kann
-EVMS ein abgelaufenes oder kleineres HEMS-Budget weder verlängern noch überschreiten.
+Wirksam ist das EVMS-Budget, ohne Abgleich mit HEMS-`leistung_w` (seit 08.12.2026, wie
+Pflicht 4 des Watt-Ladeprotokolls; vorher Stopp, wenn das EVMS-Budget höher war). HEMS 0 ⇒ Stopp.
+Das EVMS nimmt den Betrag aus dem HEMS-Helfer und darf ihn nur kürzen. Ein abgelaufenes
+HEMS-Budget kann es nicht verlängern, weil HEMS-Lebenszeichen und `anbindung` geprüft werden.
 
 **Umrechnung Watt → Strom und Phasen (Standardwerte, an der Hardware zu prüfen).** Übernommen aus
 dem HEMS-Ampere-Modus: beim Start aus 0 W die höchste zulässige Phasenzahl, deren Mindeststrom das

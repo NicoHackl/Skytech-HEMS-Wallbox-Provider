@@ -39,6 +39,6 @@ nicht an echter Hardware geprüft. Offen:
   Abstecken wird nicht erkannt.
 - **Kein Betragsabgleich mehr (seit 08.12.2026):** Im Weg `hems_watt` gilt der Helfer, sobald
   `ladeziele` Weg und Zuordnung bestätigt — wie beim Battery-Provider. Ein von Hand verstellter
-  Helfer wird damit übernommen. Im Weg `evms` gilt das kleinere von EVMS- und HEMS-Budget.
+  Helfer wird damit übernommen. Im Weg `evms` gilt das EVMS-Budget ohne Abgleich mit dem HEMS-Betrag; dass das EVMS nur kürzt, prüft der Provider nicht.
 
 Einstieg für die weitere Arbeit: [EVMS-Plan und offene Punkte](evms-plan.md).

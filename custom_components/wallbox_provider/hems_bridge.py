@@ -26,7 +26,7 @@ bei jedem Takt einen Umschaltwunsch erhält.
 kommt das Budget aus `input_number.ems_<prefix>_anforderung_leistung_w`; `sensor.hems_schnittstelle
 → ladeziele` muss Weg und eigene Zuordnung bestätigen (der Betrag zählt aus dem Helfer, damit ein
 Zwischenstand zwischen Helfer und Commit nicht stoppt). Im Weg `evms` kommt es aus
-`sensor.evms_schnittstelle → anschluesse`, gedeckelt auf das HEMS-Budget. Die
+`sensor.evms_schnittstelle → anschluesse`; das HEMS muss den Weg `evms` bestätigen. Die
 Umrechnung in Strom und Phasen steht in `watt.py`. Der Provider vergibt je Anstecken und je
 Prozessstart eine neue Zuordnungskennung und zählt jede neue Messung (Rückmeldung).
 """

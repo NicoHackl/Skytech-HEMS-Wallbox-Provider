@@ -109,9 +109,9 @@ def test_evms_gedeckt() -> None:
     assert evms_budget(EVMS, HEMS_EV, "goe", "z1") == (3000.0, None)
 
 
-def test_evms_kleineres_gilt() -> None:
+def test_evms_ohne_betragsabgleich() -> None:
     small = {"ladeziele": {"ev1": {**HEMS_EV["ladeziele"]["ev1"], "leistung_w": 2000}}}
-    assert evms_budget(EVMS, small, "goe", "z1") == (2000.0, None)
+    assert evms_budget(EVMS, small, "goe", "z1") == (3000.0, None)
     zero = {"ladeziele": {"ev1": {**HEMS_EV["ladeziele"]["ev1"], "leistung_w": 0}}}
     assert evms_budget(EVMS, zero, "goe", "z1") == (0.0, None)
     assert evms_budget(EVMS, None, "goe", "z1") == (0.0, PROBLEM_NO_HEMS_BUDGET)

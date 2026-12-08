@@ -11,7 +11,7 @@ Einträge werden aus **Nutzersicht** formuliert.
 ## EVMS-Vorbereitung — 08.12.2026
 
 - **Geändert:** Ändert das HEMS das Ladebudget, stoppt die Wallbox nicht mehr kurz. Sie übernimmt den neuen Wert sofort, sobald das HEMS den Steckvorgang bestätigt hat – wie beim Battery-Provider (Watt-Ladeprotokoll 1, Pflicht 4). Ein Budget von 0 stoppt weiter sofort.
-- **Geändert:** Im Befehlsweg „Skytech EVMS“ lädt die Wallbox mit dem kleineren von EVMS- und HEMS-Budget, statt zu stoppen, wenn das EVMS mehr vorgibt (Vertrag EVMS-Provider 0.5).
+- **Geändert:** Im Befehlsweg „Skytech EVMS“ gilt das EVMS-Budget ohne Abgleich mit dem HEMS-Betrag; das HEMS muss nur den Weg bestätigen, eine 0 vom HEMS stoppt sofort (Vertrag EVMS-Provider 0.5).
 
 ## EVMS-Vorbereitung — 07.12.2026
 
