@@ -1,6 +1,7 @@
 # Test-Strategie
 
-Befehle: `uv run pytest`, `uv run ruff check .` — vor jedem Commit grün.
+Befehle: `uv run pytest`, `uv run ruff check .` — vor jedem Commit grün. Gesamtprüfung wie bei
+Skytech X: `bash scripts/check.sh` (Befehle aus der Tabelle in `AGENTS.md`).
 
 | Ebene | Datei | Inhalt |
 |---|---|---|
