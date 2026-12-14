@@ -8,6 +8,10 @@ Kategorien: `Hinzugefügt`, `Geändert`, `Veraltet`, `Entfernt`, `Behoben`, `Sic
 
 Einträge werden aus **Nutzersicht** formuliert.
 
+## Vorlagen-Anbindung — 14.12.2026
+
+- **Geändert:** Das Projekt ist an die gemeinsame Vorlage angebunden (Profile home-assistant und python). Die Projektregeln stehen jetzt in Vorlagenblöcken plus projektspezifischen Ergänzungen; an der Integration ändert sich nichts.
+
 ## EVMS-Vorbereitung — 08.12.2026
 
 - Vertrag EVMS-Provider 0.6: neues optionales Feld `<a>_fahrzeugkennung` (Fahrzeugkennung der Wallbox, Vorrang vor RFID). Der Provider liefert es noch nicht; ob die go-e eine Kennung kennt, wird an der Hardware geprüft.
