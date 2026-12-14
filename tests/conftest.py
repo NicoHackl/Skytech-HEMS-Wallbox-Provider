@@ -172,9 +172,16 @@ def budget_ziel(entry: MockConfigEntry, watt: float) -> dict:
 
 async def set_budget(hass: HomeAssistant, entry: MockConfigEntry, watt: str | float,
                      confirmed: float | None = None) -> None:
-    """HEMS schreibt Watt-Helfer und Bestätigung im selben Zyklus (beide vor der Auswertung)."""
+    """HEMS schreibt im selben Zyklus erst den Watt-Helfer, dann die Bestätigung.
+
+    Jede Änderung wird für sich ausgewertet, wie bei zwei getrennten Schreibvorgängen des HEMS.
+    Das `async_block_till_done` dazwischen hält die Reihenfolge unabhängig von der
+    HA-Version gleich: HA 2026.2 (Python 3.13, `scripts/check.sh`) stellt die Listener
+    sonst erst nach beiden Änderungen zu, neuere Versionen sofort.
+    """
     global _counter, _ladeziele
     hass.states.async_set(WATT_ENTITY, str(watt))
+    await hass.async_block_till_done()
     _counter += 1
     _ladeziele = budget_ziel(entry, float(watt) if confirmed is None else confirmed)
     hass.states.async_set(
