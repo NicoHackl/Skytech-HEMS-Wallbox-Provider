@@ -50,3 +50,24 @@ HEARTBEAT_CHECK_INTERVAL: Final = timedelta(seconds=5)
 # Obergrenze, falls das Gerät seine Grenze (AMPERE_MAX) nicht meldet: IEC-61851-Höchstwert
 # der go-e-Doku für das flüchtige Stromregister.
 FALLBACK_MAX_CURRENT_A: Final = 32
+
+# Befehlsweg je Wallbox (Vertrag EVMS ↔ Provider 0.5). Ohne Eintrag (vor D-009 eingerichtet):
+# mit Präfix `hems_watt`, ohne Präfix manuell. Den Ampere-Weg gibt es nicht mehr (D-009).
+CONF_CONTROL_PATH: Final = "control_path"
+CONTROL_PATH_HEMS_WATT: Final = "hems_watt"
+CONTROL_PATH_EVMS: Final = "evms"
+CONTROL_PATH_MANUAL: Final = "manuell"
+CONTROL_PATHS: Final = (
+    CONTROL_PATH_HEMS_WATT,
+    CONTROL_PATH_EVMS,
+    CONTROL_PATH_MANUAL,
+)
+WATT_CONTROL_PATHS: Final = (CONTROL_PATH_HEMS_WATT, CONTROL_PATH_EVMS)
+
+# Umrechnung Watt → Strom/Phasen (Standardwerte aus dem HEMS-Ampere-Modus, an der Hardware
+# zu prüfen).
+CONF_PHASE_SWITCH_DELAY: Final = "phase_switch_delay_seconds"
+DEFAULT_PHASE_SWITCH_DELAY_SECONDS: Final = 300
+MIN_PHASE_SWITCH_DELAY_SECONDS: Final = 0
+MAX_PHASE_SWITCH_DELAY_SECONDS: Final = 3600
+

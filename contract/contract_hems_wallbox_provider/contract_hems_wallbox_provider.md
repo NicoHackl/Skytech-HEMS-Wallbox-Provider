@@ -1,12 +1,14 @@
 # Vertrag: SkytechHEMS ↔ Skytech HEMS Wallbox Provider
 
-**Version:** 1.1
+**Version:** 3.0
 
 **Status:** V1 in beiden Projekten implementiert; Hardware-Abnahme des Providers offen; einzelne Punkte sind je Abschnitt gekennzeichnet
 
-**Stand:** 07.10.2026
+**Stand:** 20.10.2026 (2.1: Schnittstellen-Entität des Providers)
 
 **Gültig ab:** Implementierung des ersten Providers `go-e Charger Gemini 11 kW`
+
+**Entfallen seit 07.12.2026 (3.0, HEMS D-074, Provider D-009):** HEMS und Provider haben den Ampere-Weg entfernt. Ampere-Sollwerthelfer (`_anforderung_leistung_a`, `_anzahl_phase`), Phasenbetrieb, Validierung und Befehlsfolge dieses Vertrags gelten nicht mehr; Wallboxen laufen nur noch über die HEMS-Klasse `wallbox` und das [Watt-Ladeprotokoll 1](charging_protocol.md). Weiter gültig und vom Watt-Weg mitbenutzt sind die Abschnitte „HEMS-Lebenszeichen“, „Provider → HEMS: Messwerte“, „Provider → HEMS: `sensor.wallbox_provider_schnittstelle`“ und „Betriebsart HEMS und manuell“.
 
 ### Statuskennzeichnung
 
@@ -147,27 +149,29 @@ Status: **Implementiert, Hardware offen**.
 
 ## HEMS-Lebenszeichen
 
-Status: HEMS-Seite **implementiert** (SkytechHEMS, D-062); Auswertung im Provider
-**implementiert, Hardware offen** (Wallbox-Provider D-004).
+Status: HEMS-Seite **implementiert** (SkytechHEMS, D-062, seit 2.0 D-069); Auswertung im Provider
+**implementiert, Hardware offen** (Wallbox-Provider D-004, seit 2.0 D-006).
 Entität, Attribute und Frisch-Regel
 sind im Vertrag HEMS ↔ Battery-Provider identisch; nur die Reaktion bei nicht frischem
 Lebenszeichen ist gerätespezifisch.
 
 Ein unverändert bleibender Sollwert ist normaler Betrieb. Ein HEMS-Ausfall ist deshalb nicht am
-Alter eines Sollwerthelfers erkennbar. Das HEMS veröffentlicht stattdessen in jedem Zyklus eine
-eigene Statusentität:
+Alter eines Sollwerthelfers erkennbar. Das HEMS trägt das Lebenszeichen deshalb in seiner
+Schnittstellen-Entität, die es in jedem Zyklus veröffentlicht (Grundsatz: jede Einheit
+veröffentlicht genau eine `sensor.<einheit>_schnittstelle`, siehe `contract/README.md`;
+SkytechHEMS D-069). Bis Version 1.1 war es `sensor.skytech_hems_status`; diese Entität entfällt.
 
 ```
-POST {HA_URL}/api/states/sensor.skytech_hems_status
+POST {HA_URL}/api/states/sensor.hems_schnittstelle
 ```
 
 | Feld | Typ | Bedeutung |
 |---|---|---|
-| `state` | Zahl als Text | Zyklus-Zähler; wird in jedem Zyklus verändert (Überlauf erlaubt). |
-| `attributes.zyklus_zaehler` | Ganzzahl | Gleicher Wert wie `state`. |
+| `state` | Text | Präfixe der HEMS-Speicher, durch Komma getrennt; für die Wallbox ohne Bedeutung, ändert sich nicht je Zyklus und ist **kein** Lebenszeichen. Leer ohne Speicher. |
+| `attributes.zyklus_zaehler` | Ganzzahl | Zyklus-Zähler; wird in jedem Zyklus verändert (Überlauf erlaubt). |
 | `attributes.zyklus_intervall_s` | Zahl > 0 | Aktuell konfigurierte Zykluslänge des HEMS in Sekunden. |
 | `attributes.erzeugt_am` | Text | `TT.MM.JJJJ hh:mm:ss`, Berliner Zeit; nur Anzeige, nicht zur Auswertung. |
-| `attributes.vertrag_version` | Ganzzahl | `1`. Unbekannte zusätzliche Attribute ignoriert der Provider. |
+| `attributes.vertrag_version` | Ganzzahl | `2`. Unbekannte zusätzliche Attribute (z. B. Istwerte der Speicher) ignoriert der Provider. |
 
 Das HEMS aktualisiert die Entität in jedem Zyklus, auch bei deaktivierter PV-Regelung. Wie bei der
 Flow-Card-Entität überlebt ein per `POST /api/states` angelegter Sensor keinen HA-Neustart; sein
@@ -181,7 +185,8 @@ Fehlen bedeutet "kein frischer Zyklus".
   `hems_timeout_faktor × zyklus_intervall_s` zurückliegt. `hems_timeout_faktor` ist eine
   Provider-Option (Standard `3`, zulässig `2..10`). Fehlt `zyklus_intervall_s` oder ist ungültig,
   gilt ein fester Wert von `90 s`.
-- Ist die Entität nicht vorhanden, `unknown` oder `unavailable`, ist das Lebenszeichen nicht frisch.
+- Ist die Entität nicht vorhanden, `unknown` oder `unavailable`, oder fehlt `zyklus_zaehler`, ist
+  das Lebenszeichen nicht frisch. Ein leerer State ist gültig.
 - **Nicht frisch:** Der Provider wendet **keinen** positiven Sollwert an und setzt die Wallbox auf
   Stopp (siehe Abschnitt Befehlsausführung). Sobald ein frisches Lebenszeichen vorliegt, wird der
   aktuelle Schnappschuss automatisch angewendet.
@@ -219,6 +224,41 @@ erste Zeile zwingend und die drei Spannungen, wenn sie in `devices[]` eingetrage
 Status der Tabelle: **Implementiert, Hardware offen**. Zusätzlich (additiv) gibt es
 `sensor.<provider_prefix>_steuerung` als Diagnose der Steuerung. Für alle Messwerte gilt: Ein fehlender Messwert ist nicht `0`. Bei Kommunikationsfehlern wird
 die Provider-Entity nicht verfügbar; sie darf keine geschätzte Leistung veröffentlichen.
+
+## Provider → HEMS: `sensor.wallbox_provider_schnittstelle`
+
+Status: **Implementiert, Hardware offen** — Provider D-007 (`interface.py`), HEMS D-070
+(`ControllableDevice`).
+
+Grundsatz: Jede Einheit veröffentlicht genau eine Entität `sensor.<einheit>_schnittstelle` mit
+allen Informationen für die anderen Teilnehmer (siehe `contract/README.md`). Der Provider
+veröffentlicht **eine** Entität für alle Wallboxen mit HEMS-Anbindung. Sie ist keine
+Registry-Entität, wird per `hass.states.async_set` geschrieben und steht nach einem HA-Neustart
+wieder, sobald der erste Eintrag geladen ist.
+
+| Feld | Typ | Bedeutung |
+|---|---|---|
+| `state` | Text | `hems_entity_prefix` aller Provider-Einträge mit HEMS-Anbindung, durch Komma getrennt. |
+| `attributes.schnittstelle_version` | Ganzzahl | `1`. |
+| `attributes.<prefix>_freigabe` | Bool | Darf das HEMS diese Wallbox regeln? |
+| `attributes.<prefix>_sperrgrund` | Text oder `null` | Grund einer Sperre, mehrere mit Komma; `null` ohne Sperre. |
+
+Gesperrt (`false`) ist eine Wallbox, wenn mindestens eines zutrifft:
+
+| Grund | Bedingung |
+|---|---|
+| `nicht_erreichbar` | Der letzte Poll ist gescheitert oder der Adapter meldet keinen gültigen Zustand. |
+| Fehlerart (z. B. `fehlerstrom`, `uebertemperatur`) | `sensor.<provider_prefix>_fehler` ist nicht `kein_fehler`. |
+| `kein_fahrzeug` | `binary_sensor.<provider_prefix>_fahrzeug_verbunden` ist aus. |
+
+Ein unbekannter Wert (`null`) ist keine Sperre. Die Betriebsart `manuell` sperrt nicht.
+
+**Auswertung im HEMS:** Ein regelbares Gerät, dessen `entity_prefix` hier mit
+`<prefix>_freigabe: false` steht, wird aus der Regelung genommen (`inactive_reasons`:
+`wallbox_gesperrt`): das HEMS schreibt bedingungslos `0 A`, der Überschuss geht an den nächsten
+Verbraucher, Zwang greift nicht. Der Sperrgrund steht im Statusfeld `geraet_sperrgrund`. Fehlt die
+Entität oder das Attribut, oder ist der Wert kein Bool, gilt die Wallbox als frei. Version 2.1 ist
+deshalb abwärtskompatibel zu 2.0.
 
 ## Betriebsart HEMS und manuell
 
@@ -307,7 +347,7 @@ die erkannte RFID-Karte als HA-Ereignis veröffentlichen; Änderungen daran sind
 | Freigabe an der realen Wallbox | indirekt durch Sollwert | übersetzt und bestätigt |
 | RFID, Nutzerverwaltung, Scheduler, Tarif- und PV-Funktion der Hersteller-App | konfiguriert nicht | verändert in V1 nicht |
 | Notabschaltung | schreibt den HEMS-Sollwert auf `0 A` | setzt `0 A` bei Betriebsart `HEMS` sicher um; bei `manuell` nicht (Bekannte Grenze) |
-| HEMS-Lebenszeichen | veröffentlicht `sensor.skytech_hems_status` je Zyklus (implementiert) | wertet es aus und stoppt bei Ausbleiben (implementiert, Hardware offen) |
+| HEMS-Lebenszeichen | veröffentlicht `sensor.hems_schnittstelle` je Zyklus (implementiert) | wertet es aus und stoppt bei Ausbleiben (implementiert, Hardware offen) |
 | Ungültige Istleistung des Providers | setzt den Sollwert auf `0 A` (implementiert, siehe unten) | veröffentlicht `unavailable` |
 
 V1 setzt voraus, dass keine konkurrierende herstellereigene Überschuss-, Zeitplan-, OCPP- oder
@@ -336,6 +376,14 @@ Ausgabehelfer schreiben kann. Das gilt für die Geräteklasse `controllable` mit
 
 ## Kompatibilität und Änderungen
 
+Version `2.1` (20.10.2026) ergänzt additiv `sensor.wallbox_provider_schnittstelle`; ohne sie
+regelt das HEMS wie unter 2.0.
+
+Version `2.0` (20.10.2026) ist inkompatibel zu `1.1`: Das Lebenszeichen steht in
+`sensor.hems_schnittstelle` (Zähler im Attribut `zyklus_zaehler`), `sensor.skytech_hems_status`
+entfällt. HEMS (ab 3.0.0) und Wallbox-Provider müssen zusammen aktualisiert werden; ein Provider
+ohne passendes Lebenszeichen stoppt die Wallbox (sicherer Zustand).
+
 Die Version `1.1` ergänzt Betriebsart, Lebenszeichen, Phasenbetrieb und Statuskennzeichnung
 gegenüber `1.0`, die nur ein Entwurf ohne Implementierung war; es entsteht dadurch keine
 Inkompatibilität. Dokumentversion ist keine zur Laufzeit übertragene Protokollversion.
@@ -351,3 +399,12 @@ Implementierungsreferenzen:
 |---|---|
 | SkytechHEMS | `app/status_publisher.py`, `app/ems/devices.py` (`ControllableDevice`: Phasenwechsel, `istleistung_ungueltig`), `docs/device_classes/controllable.md` |
 | Skytech-HEMS-Wallbox-Provider | `custom_components/wallbox_provider/hems_bridge.py`, `heartbeat.py`, `adapters/goe_modbus.py`, `adapters/modbus_tcp.py`, `sensor.py`, `binary_sensor.py`, `switch.py`, `number.py`, `select.py`; `docs/hardware-abnahme.md` |
+
+## Vorbereitete Watt-Anbindung — 21.10.2026
+
+Der ergänzende [Watt-Vertrag](watt_contract.md) und das
+[Watt-Ladeprotokoll](charging_protocol.md) beschreiben die neue HEMS-Anbindung.
+HEMS ist vorbereitet, der Provider noch nicht. Der hier dokumentierte Ampere-Vertrag
+2.1 bleibt für Bestandsgeräte unverändert aktiv. RFID ist im neuen Zielbild eine
+externe EVMS-Zuordnung über die gemeinsame Schnittstellen-Entität; die ältere Idee
+eines einzelnen HA-Ereignisses oben ist dafür noch keine Implementierung.

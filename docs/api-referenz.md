@@ -30,7 +30,20 @@ werden beim Anlegen genau so vorgeschlagen; spätere Umbenennungen verwaltet Hom
 | `select.<prefix>_manuelle_phasenanzahl` | select | – | bei `automatisch` |
 
 `sensor.<prefix>_steuerung`: `hems`, `manuell`, `kein_hems_lebenszeichen`,
-`ungueltiger_sollwert`, `schreibfehler`. Mess-Entities hängen am Poll, Steuer-Entities nicht.
+`ungueltiger_sollwert`, `schreibfehler`; in den Watt-Wegen zusätzlich `evms`,
+`kein_evms_lebenszeichen`, `keine_bestaetigung`, `hems_budget_fehlt` (D-008). Mess-Entities hängen am Poll, Steuer-Entities nicht.
+
+## Schnittstellen-Entität (D-007)
+
+`sensor.wallbox_provider_schnittstelle` — **eine** Entität für alle Wallboxen mit HEMS-Präfix,
+keine Registry-Entität (per `hass.states.async_set`). State: die HEMS-Präfixe, durch Komma
+getrennt. Attribute je Wallbox `<prefix>_freigabe` (Bool) und `<prefix>_sperrgrund`
+(`nicht_erreichbar`, Fehlerart, `kein_fahrzeug`; mehrere mit Komma; `null` ohne Sperre).
+Verbindlich: [Vertrag, Abschnitt Schnittstellen-Entität](../contract/contract_hems_wallbox_provider/contract_hems_wallbox_provider.md#provider--hems-sensorwallbox_provider_schnittstelle) (weiter gültig).
+In den Watt-Wegen (`hems_watt`, `evms`) kommen `ladevertrag_version`, `instanz_id` und je
+Wallbox die Rückmeldefelder nach [Protokoll 1](../contract/contract_hems_wallbox_provider/charging_protocol.md)
+und [EVMS-Vertrag 0.5](../contract/contract_evms_wallbox_provider/contract_evms_wallbox_provider.md)
+dazu; Sperrgrund zusätzlich `manuell`.
 
 ## `WallboxAdapter`-Protocol (`adapters/base.py`)
 
@@ -45,3 +58,8 @@ werden beim Anlegen genau so vorgeschlagen; spätere Umbenennungen verwaltet Hom
 | `close()` | Transport schließen |
 
 Fehler: `WallboxAdapterError`, Firmware: `WallboxFirmwareError`. Nie ein geratener Ersatzwert.
+
+## Watt-Wege
+
+Befehlswege, Prüfungen und Umrechnung: [Konfiguration](konfiguration.md#watt-wege-watt-ladeprotokoll-1--implementiert-hardware-offen),
+Logik in `watt.py` (ohne HA-Import), Ausführung in `hems_bridge.py`.

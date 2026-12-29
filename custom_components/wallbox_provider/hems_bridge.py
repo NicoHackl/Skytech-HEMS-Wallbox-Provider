@@ -1,14 +1,15 @@
-"""hems_bridge.py — Betriebsart, HEMS-Anbindung und Befehlsfolge an die Wallbox.
+"""hems_bridge.py — Betriebsart, Befehlsweg und Befehlsfolge an die Wallbox.
 
-Vertrag: `contract/contract_hems_wallbox_provider/contract_hems_wallbox_provider.md`. Die
-Abschnitte, die hier umgesetzt sind:
+Verträge: Watt-Ladeprotokoll 1, EVMS ↔ Provider 0.5 und die weiter gültigen Abschnitte des
+früheren Ampere-Vertrags (Lebenszeichen, Betriebsart). Den Ampere-Weg gibt es seit
+07.12.2026 nicht mehr (D-009, HEMS D-074).
 
-- **Betriebsart** (D-005): Schalter „HEMS Steuerung" an → Sollwert aus den zwei HEMS-Helfern;
-  aus → aus den manuellen Entities. Ohne HEMS-Präfix immer manuell.
-- **Lebenszeichen** (D-004): Im HEMS-Betrieb gilt ein Sollwert nur bei frischem
-  `sensor.skytech_hems_status`; sonst Stopp. Nach dem Start erst nach einem frisch gesehenen Zyklus.
-- **Validierung**: Ungültiger Strom oder (bei `automatisch`) ungültige Phasenzahl → Stopp und
-  Fehlerstatus; nie auf einen anderen positiven Wert runden.
+- **Betriebsart** (D-005): Schalter „HEMS Steuerung" an → Budget aus dem Befehlsweg;
+  aus → aus den manuellen Entities. Ohne Präfix immer manuell.
+- **Lebenszeichen** (D-004): Außer manuell gilt ein Budget nur bei frischem
+  `sensor.hems_schnittstelle` (D-006); sonst Stopp. Nach dem Start erst nach einem frisch
+  gesehenen Zyklus.
+- **Validierung**: Ungültiges oder nicht bestätigtes Budget → Stopp und Fehlerstatus.
 - **Befehlsfolge** (D-003): Stopp = Freigabe aus. Positiv = [Phasenmodus, falls geändert] →
   Strom → Freigabe ein, ohne Zwischenwert und ohne Bestätigung („durchreichen").
 - **Stoppvorrang**: Vor jedem positiven Einzelschritt wird der wirksame Sollwert neu gebildet;
@@ -20,12 +21,22 @@ Abschnitte, die hier umgesetzt sind:
 Der Phasenmodus wird nur geschrieben, wenn er vom zuletzt erfolgreich geschriebenen abweicht —
 nach dem Start also einmal. Das Neuschreiben fasst ihn sonst nicht an, damit die Wallbox nicht
 bei jedem Takt einen Umschaltwunsch erhält.
+
+**Watt-Wege** (Watt-Ladeprotokoll 1, Vertrag EVMS ↔ Provider 0.5): Im Befehlsweg `hems_watt`
+kommt das Budget aus `input_number.ems_<prefix>_anforderung_leistung_w`; `sensor.hems_schnittstelle
+→ ladeziele` muss Weg und eigene Zuordnung bestätigen (der Betrag zählt aus dem Helfer, damit ein
+Zwischenstand zwischen Helfer und Commit nicht stoppt). Im Weg `evms` kommt es aus
+`sensor.evms_schnittstelle → anschluesse`; das HEMS muss den Weg `evms` bestätigen. Die
+Umrechnung in Strom und Phasen steht in `watt.py`. Der Provider vergibt je Anstecken und je
+Prozessstart eine neue Zuordnungskennung und zählt jede neue Messung (Rückmeldung).
 """
 
 from __future__ import annotations
 
 import logging
 import math
+import time
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -36,11 +47,19 @@ from homeassistant.helpers.event import async_track_state_change_event, async_tr
 
 from .adapters.base import WallboxAdapterError
 from .const import (
+    CONTROL_PATH_EVMS,
+    CONTROL_PATH_HEMS_WATT,
+    CONTROL_PATH_MANUAL,
+    DEFAULT_PHASE_SWITCH_DELAY_SECONDS,
     FALLBACK_MAX_CURRENT_A,
     HEARTBEAT_CHECK_INTERVAL,
     PHASE_MODE_AUTOMATIC,
+    PHASE_MODE_FIXED_1,
+    PHASE_MODE_FIXED_3,
+    WATT_CONTROL_PATHS,
 )
-from .heartbeat import STATUS_ENTITY_ID, HemsHeartbeat
+from .heartbeat import EVMS_ENTITY_ID, STATUS_ENTITY_ID, HemsHeartbeat
+from .watt import evms_budget, hems_watt_budget, limits, plan
 
 if TYPE_CHECKING:
     from .coordinator import WallboxCoordinator
@@ -56,12 +75,20 @@ STATUS_MANUAL = "manuell"
 STATUS_NO_HEARTBEAT = "kein_hems_lebenszeichen"
 STATUS_INVALID = "ungueltiger_sollwert"
 STATUS_WRITE_ERROR = "schreibfehler"
+STATUS_EVMS = "evms"
+STATUS_NO_EVMS_HEARTBEAT = "kein_evms_lebenszeichen"
+STATUS_NO_CONFIRMATION = "keine_bestaetigung"
+STATUS_NO_HEMS_BUDGET = "hems_budget_fehlt"
 CONTROL_STATES = (
     STATUS_HEMS,
     STATUS_MANUAL,
     STATUS_NO_HEARTBEAT,
     STATUS_INVALID,
     STATUS_WRITE_ERROR,
+    STATUS_EVMS,
+    STATUS_NO_EVMS_HEARTBEAT,
+    STATUS_NO_CONFIRMATION,
+    STATUS_NO_HEMS_BUDGET,
 )
 
 _INVALID_STATES = frozenset({"unknown", "unavailable", ""})
@@ -105,20 +132,40 @@ class WallboxControl:
         phase_mode: str,
         keepalive: timedelta,
         timeout_factor: float,
+        control_path: str | None = None,
+        phase_switch_delay_s: float = DEFAULT_PHASE_SWITCH_DELAY_SECONDS,
     ) -> None:
         self._coordinator = coordinator
         self._hass: HomeAssistant = coordinator.hass
         self._prefix = hems_entity_prefix or None
+        if control_path not in WATT_CONTROL_PATHS + (CONTROL_PATH_MANUAL,):
+            # Einträge aus der Zeit vor D-009 (Ampere-Weg) ohne Befehlsweg: mit Präfix
+            # `hems_watt` – ohne bestätigtes Wattbudget lädt die Wallbox dann nicht.
+            control_path = CONTROL_PATH_HEMS_WATT if self._prefix else CONTROL_PATH_MANUAL
+        self._control_path = control_path
+        if self._control_path == CONTROL_PATH_MANUAL:
+            self._prefix = None
+        self._watt = self._prefix is not None
         self._phase_mode = phase_mode
         self._keepalive = keepalive
-        self._current_entity = (
-            f"input_number.ems_{self._prefix}_anforderung_leistung_a" if self._prefix else None
-        )
-        self._phase_entity = (
-            f"input_number.ems_{self._prefix}_anzahl_phase" if self._prefix else None
+        self._watt_entity = (
+            f"input_number.ems_{self._prefix}_anforderung_leistung_w"
+            if self._control_path == CONTROL_PATH_HEMS_WATT and self._prefix else None
         )
         self._heartbeat = HemsHeartbeat(timeout_factor)
         self._heartbeat_fresh = False
+        self._evms_heartbeat = HemsHeartbeat(
+            timeout_factor,
+            counter_key="evms_zyklus_zaehler",
+            interval_key="evms_zyklus_intervall_s",
+        )
+        # Watt-Wege: Zuordnung je Anstecken und Prozessstart, Zähler je neuer Messung.
+        self._assignment = uuid.uuid4().hex
+        self._feedback_counter = 0
+        self._seen_poll: int | None = None
+        self._last_connected: bool | None = None
+        self._phase_switch_delay_s = float(phase_switch_delay_s)
+        self._last_phase_change: float | None = None
 
         # Betriebsart: nach jedem Start HEMS, sofern angebunden (Vertrag: Standard an).
         self._hems_enabled = self._prefix is not None
@@ -141,6 +188,65 @@ class WallboxControl:
     @property
     def has_hems(self) -> bool:
         return self._prefix is not None
+
+    @property
+    def control_path(self) -> str:
+        return self._control_path
+
+    @property
+    def is_watt(self) -> bool:
+        return self._watt
+
+    @property
+    def assignment(self) -> str:
+        return self._assignment
+
+    def allowed_phases(self) -> list[int]:
+        if self._phase_mode == PHASE_MODE_FIXED_1:
+            return [1]
+        if self._phase_mode == PHASE_MODE_FIXED_3:
+            return [3]
+        return [1, 3]
+
+    def _voltages(self) -> list[float | None]:
+        data = self._coordinator.data
+        if data is None:
+            return [None, None, None]
+        return [data.voltage_l1_v, data.voltage_l2_v, data.voltage_l3_v]
+
+    def _charging(self) -> bool:
+        return self._last_target is not None and self._last_target.current_a > 0 \
+            and self._last_target.source == SOURCE_HEMS
+
+    def _phase_locked(self) -> bool:
+        return self._last_phase_change is not None and \
+            time.monotonic() - self._last_phase_change < self._phase_switch_delay_s
+
+    def feedback(self) -> dict[str, object]:
+        """Rückmeldung nach Watt-Ladeprotokoll 1 (ohne Freigabe/Sperrgrund, die setzt die
+        Schnittstelle)."""
+        prefix = self._prefix
+        data = self._coordinator.data
+        ok = self._coordinator.last_update_success and data is not None and data.available
+        minimum, maximum = limits(
+            allowed_phases=self.allowed_phases(), current_phases=self._written_phases,
+            running=self._charging(), locked=self._phase_locked(), voltages=self._voltages(),
+            min_a=self.min_current_a, max_a=self.max_current_a)
+        result: dict[str, object] = {
+            f"{prefix}_rueckmeldung_zaehler": self._feedback_counter,
+            f"{prefix}_zuordnung_id": self._assignment,
+            f"{prefix}_istleistung_w": data.charging_power_w if ok else None,
+            f"{prefix}_minimum_w": minimum,
+            f"{prefix}_maximum_w": maximum,
+            f"{prefix}_verbunden": data.vehicle_connected if ok else None,
+            f"{prefix}_befehlsweg": (
+                self._control_path if self._hems_enabled else CONTROL_PATH_MANUAL
+            ),
+            f"{prefix}_rfid_scan": None,
+        }
+        if ok and data.total_energy_wh is not None:
+            result[f"{prefix}_energie_wh"] = data.total_energy_wh
+        return result
 
     @property
     def phase_switching(self) -> bool:
@@ -204,13 +310,20 @@ class WallboxControl:
                 None if status is None else status.state,
                 None if status is None else status.attributes,
             )
-            self._unsubs.append(
-                async_track_state_change_event(
-                    self._hass,
-                    [self._current_entity, self._phase_entity],
-                    self._async_handle_helper,
+            if self._watt_entity:
+                self._unsubs.append(async_track_state_change_event(
+                    self._hass, [self._watt_entity], self._async_handle_helper))
+            if self._control_path == CONTROL_PATH_EVMS:
+                evms = self._hass.states.get(EVMS_ENTITY_ID)
+                self._evms_heartbeat.observe(
+                    None if evms is None else evms.state, None if evms is None else evms.attributes)
+                self._unsubs.append(
+                    async_track_state_change_event(
+                        self._hass, [EVMS_ENTITY_ID], self._async_handle_evms
+                    )
                 )
-            )
+            if self._watt:
+                self._unsubs.append(self._coordinator.async_add_listener(self._handle_measurement))
             self._unsubs.append(
                 async_track_state_change_event(
                     self._hass, [STATUS_ENTITY_ID], self._async_handle_heartbeat
@@ -233,7 +346,11 @@ class WallboxControl:
     # ------------------------------------------------------------------ Bedienung
 
     async def async_set_hems_enabled(self, enabled: bool) -> None:
-        self._hems_enabled = enabled and self._prefix is not None
+        enabled = enabled and self._prefix is not None
+        if self._watt and enabled != self._hems_enabled:
+            # Wechsel des wirksamen Befehlsgebers entwertet alte Budgets (Vertrag EVMS ↔ Provider).
+            self._assignment = uuid.uuid4().hex
+        self._hems_enabled = enabled
         await self.async_apply()
 
     async def async_set_manual_current(self, current_a: int) -> None:
@@ -264,20 +381,39 @@ class WallboxControl:
                           SOURCE_MANUAL)
         if not self._heartbeat.is_fresh():
             return Target(0, None, SOURCE_HEMS, STATUS_NO_HEARTBEAT)
+        return self._watt_target()
 
-        current = parse_whole_number(self._hass.states.get(self._current_entity))
-        if current is None or current < 0 or 0 < current < self.min_current_a or (
-            current > self.max_current_a
-        ):
-            return Target(0, None, SOURCE_HEMS, STATUS_INVALID)
-        phases: int | None = None
-        if self.phase_switching:
-            phases = parse_whole_number(self._hass.states.get(self._phase_entity))
-            if phases not in (1, 3):
-                return Target(0, None, SOURCE_HEMS, STATUS_INVALID)
-        if current == 0:
+    def _watt_target(self) -> Target:
+        """Budget prüfen und in Strom und Phasen umrechnen (watt.py)."""
+        hems = self._hass.states.get(STATUS_ENTITY_ID)
+        hems_attributes = None if hems is None else hems.attributes
+        if self._control_path == CONTROL_PATH_EVMS:
+            if not self._evms_heartbeat.is_fresh():
+                return Target(0, None, SOURCE_HEMS, STATUS_NO_EVMS_HEARTBEAT)
+            evms = self._hass.states.get(EVMS_ENTITY_ID)
+            budget, problem = evms_budget(
+                None if evms is None else evms.attributes, hems_attributes,
+                self._prefix, self._assignment,
+            )
+        else:
+            helper = self._hass.states.get(self._watt_entity)
+            budget, problem = hems_watt_budget(
+                None if helper is None else helper.state, hems_attributes,
+                self._prefix, self._assignment,
+            )
+        if problem:
+            return Target(0, None, SOURCE_HEMS, problem)
+        if budget <= 0:
             return Target(0, None, SOURCE_HEMS)
-        return Target(current, phases, SOURCE_HEMS)
+        result = plan(
+            budget, allowed_phases=self.allowed_phases(), current_phases=self._written_phases,
+            running=self._charging(), locked=self._phase_locked(), voltages=self._voltages(),
+            min_a=self.min_current_a, max_a=self.max_current_a,
+        )
+        if result.current_a == 0:
+            return Target(0, None, SOURCE_HEMS)
+        phases = result.phases if self.phase_switching else None
+        return Target(result.current_a, phases, SOURCE_HEMS)
 
     # ------------------------------------------------------------------ Ausführung
 
@@ -313,6 +449,8 @@ class WallboxControl:
                     return
                 if kind == "phases":
                     await adapter.set_phases(value)
+                    if self._written_phases is not None and value != self._written_phases:
+                        self._last_phase_change = time.monotonic()
                     self._written_phases = value
                 elif kind == "current":
                     await adapter.set_current(value)
@@ -333,9 +471,9 @@ class WallboxControl:
         if target.problem == STATUS_INVALID and self._status != STATUS_INVALID:
             # Nur beim Eintritt — das Neuschreiben im Takt soll das Log nicht fluten.
             _LOGGER.warning(
-                "Wallbox: ungültiger HEMS-Sollwert (Strom %s, Phasen %s) — Laden unterbunden.",
-                _state_text(self._hass.states.get(self._current_entity)),
-                _state_text(self._hass.states.get(self._phase_entity)),
+                "Wallbox: ungültiges Ladebudget (%s) — Laden unterbunden.",
+                _state_text(self._hass.states.get(self._watt_entity))
+                if self._watt_entity else "EVMS",
             )
         self._write_ok = True
         self._last_target = target
@@ -343,7 +481,8 @@ class WallboxControl:
             self._last_hems_target = target
             if target.phases is not None:
                 self._last_hems_phases = target.phases
-            self._status = target.problem or STATUS_HEMS
+            self._status = target.problem or (
+                STATUS_EVMS if self._control_path == CONTROL_PATH_EVMS else STATUS_HEMS)
         else:
             self._status = STATUS_MANUAL
         self._coordinator.async_update_listeners()
@@ -363,15 +502,49 @@ class WallboxControl:
             None if new_state is None else new_state.state,
             None if new_state is None else new_state.attributes,
         )
-        await self._async_check_heartbeat()
+        if not await self._async_check_heartbeat() and self._watt and self._hems_enabled:
+            # Die Budgetbestätigung steht in derselben Entität: jede Änderung neu bewerten.
+            await self.async_apply()
+
+    async def _async_handle_evms(self, event: Event) -> None:
+        new_state = event.data.get("new_state")
+        self._evms_heartbeat.observe(
+            None if new_state is None else new_state.state,
+            None if new_state is None else new_state.attributes,
+        )
+        if self._hems_enabled:
+            await self.async_apply()
+
+    def _handle_measurement(self) -> None:
+        """Neue Messung: Rückmeldezähler erhöhen; beim Anstecken neue Zuordnung.
+
+        Eine neue Zuordnung entwertet alle älteren positiven Budgets (Watt-Ladeprotokoll 1).
+        """
+        poll = getattr(self._coordinator, "poll_count", None)
+        if poll is None or poll == self._seen_poll or not self._coordinator.last_update_success:
+            return
+        self._seen_poll = poll
+        self._feedback_counter += 1
+        data = self._coordinator.data
+        connected = None if data is None else data.vehicle_connected
+        if self._last_connected is None:
+            # Erster Messwert nach dem Start: Ausgangslage, die Zuordnung ist schon neu.
+            self._last_connected = connected
+            return
+        if connected is True and self._last_connected is not True:
+            self._assignment = uuid.uuid4().hex
+            _LOGGER.info("Wallbox %s: Fahrzeug angesteckt, neue Zuordnung.", self._prefix)
+            self.request_apply()
+        self._last_connected = connected
 
     async def _async_handle_heartbeat_check(self, _now: datetime) -> None:
         await self._async_check_heartbeat()
 
-    async def _async_check_heartbeat(self) -> None:
+    async def _async_check_heartbeat(self) -> bool:
+        """Frische neu bewerten; `True`, wenn dabei schon neu angewendet wurde."""
         fresh = self._heartbeat.is_fresh()
         if fresh == self._heartbeat_fresh:
-            return
+            return False
         self._heartbeat_fresh = fresh
         if fresh:
             _LOGGER.info("Wallbox: HEMS-Lebenszeichen wieder da (%s).", self._prefix)
@@ -383,3 +556,5 @@ class WallboxControl:
         self._coordinator.async_update_listeners()
         if self._hems_enabled:
             await self.async_apply()
+            return True
+        return False

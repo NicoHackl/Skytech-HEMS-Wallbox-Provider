@@ -90,16 +90,30 @@ async def test_leeres_hems_praefix_wird_none(hass: HomeAssistant, monkeypatch) -
     _patch(monkeypatch, FakeAdapter())
     result = await _start(hass)
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {**_INPUT, "hems_entity_prefix": "  "}
+        result["flow_id"], {**_INPUT, "hems_entity_prefix": "  ", "control_path": "manuell"}
     )
     assert result["data"]["hems_entity_prefix"] is None
+    assert result["data"]["control_path"] == "manuell"
+
+
+async def test_watt_weg_braucht_praefix(hass: HomeAssistant, monkeypatch) -> None:
+    _patch(monkeypatch, FakeAdapter())
+    result = await _start(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**_INPUT, "hems_entity_prefix": "", "control_path": "evms"}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"hems_entity_prefix": "prefix_required"}
 
 
 async def test_options_flow(hass: HomeAssistant, monkeypatch) -> None:
     entry, _adapter = await setup_entry(hass, monkeypatch)
     result = await hass.config_entries.options.async_init(entry.entry_id)
     defaults = result["data_schema"]({})
-    assert defaults == {CONF_UPDATE_INTERVAL: 5, CONF_KEEPALIVE: 30, CONF_HEMS_TIMEOUT_FACTOR: 3}
+    assert defaults == {
+        CONF_UPDATE_INTERVAL: 5, CONF_KEEPALIVE: 30, CONF_HEMS_TIMEOUT_FACTOR: 3,
+        "phase_switch_delay_seconds": 300, "control_path": "hems_watt",
+    }
 
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
@@ -114,6 +128,17 @@ async def test_options_flow(hass: HomeAssistant, monkeypatch) -> None:
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert entry.options[CONF_KEEPALIVE] == 60
+
+
+async def test_befehlsweg_in_den_optionen_umstellbar(hass: HomeAssistant, monkeypatch) -> None:
+    entry, _adapter = await setup_entry(hass, monkeypatch)
+    assert entry.runtime_data.control.control_path == "hems_watt"
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"control_path": "evms"})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.runtime_data.control.control_path == "evms"
 
 
 async def test_options_ohne_hems_ohne_frist(hass: HomeAssistant, monkeypatch) -> None:

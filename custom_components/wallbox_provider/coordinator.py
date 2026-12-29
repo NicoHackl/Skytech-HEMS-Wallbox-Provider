@@ -44,6 +44,7 @@ class WallboxCoordinator(DataUpdateCoordinator[WallboxState]):
         self._normal_update_interval = update_interval
         # Steuerung (Betriebsart, HEMS-Anbindung, Befehlsfolge) — in __init__.py gesetzt.
         self.control: WallboxControl | None = None
+        self.poll_count = 0
 
     async def _async_setup(self) -> None:
         try:
@@ -59,6 +60,8 @@ class WallboxCoordinator(DataUpdateCoordinator[WallboxState]):
             self.update_interval = FAILED_UPDATE_INTERVAL
             raise UpdateFailed(str(exc)) from exc
         self.update_interval = self._normal_update_interval
+        # Zählt jede erfolgreiche Abfrage – Grundlage des Rückmeldezählers (Watt-Ladeprotokoll 1).
+        self.poll_count += 1
         if was_failed and self.control is not None:
             # Nach Wiederverbindung den wirksamen Sollwert sofort neu übernehmen (Vertrag).
             self.control.request_apply()

@@ -10,15 +10,18 @@ from homeassistant.core import HomeAssistant
 from .adapters.base import WallboxAdapter
 from .adapters.goe_modbus import GoeModbusAdapter
 from .const import (
+    CONF_CONTROL_PATH,
     CONF_HEMS_ENTITY_PREFIX,
     CONF_HEMS_TIMEOUT_FACTOR,
     CONF_KEEPALIVE,
     CONF_MANUFACTURER,
     CONF_PHASE_MODE,
+    CONF_PHASE_SWITCH_DELAY,
     CONF_PROTOCOL,
     CONF_UNIT_ID,
     CONF_UPDATE_INTERVAL,
     DEFAULT_KEEPALIVE_SECONDS,
+    DEFAULT_PHASE_SWITCH_DELAY_SECONDS,
     DEFAULT_UNIT_ID,
     DEFAULT_UPDATE_INTERVAL_SECONDS,
     MANUFACTURER_GOE,
@@ -28,6 +31,7 @@ from .const import (
 from .coordinator import WallboxConfigEntry, WallboxCoordinator
 from .heartbeat import DEFAULT_TIMEOUT_FACTOR
 from .hems_bridge import WallboxControl
+from .interface import get_interface
 
 PLATFORMS: list[Platform] = [
     Platform.SENSOR,
@@ -59,9 +63,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: WallboxConfigEntry) -> b
             seconds=entry.options.get(CONF_KEEPALIVE, DEFAULT_KEEPALIVE_SECONDS)
         ),
         timeout_factor=entry.options.get(CONF_HEMS_TIMEOUT_FACTOR, DEFAULT_TIMEOUT_FACTOR),
+        # Optionen vor Einrichtung: der Befehlsweg ist nachträglich umstellbar.
+        control_path=entry.options.get(CONF_CONTROL_PATH, entry.data.get(CONF_CONTROL_PATH)),
+        phase_switch_delay_s=entry.options.get(
+            CONF_PHASE_SWITCH_DELAY, DEFAULT_PHASE_SWITCH_DELAY_SECONDS
+        ),
     )
     entry.runtime_data = coordinator
     await coordinator.control.async_setup()
+    hems_entity_prefix = entry.data.get(CONF_HEMS_ENTITY_PREFIX)
+    if hems_entity_prefix and coordinator.control.has_hems:
+        # Eine Schnittstellen-Entität für alle Wallboxen (D-007).
+        get_interface(hass).register(hems_entity_prefix, coordinator)
 
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -84,6 +97,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: WallboxConfigEntry) -> 
         coordinator = entry.runtime_data
         if coordinator.control is not None:
             coordinator.control.async_unload()
+        if entry.data.get(CONF_HEMS_ENTITY_PREFIX):
+            # Ohne Registrierung (Befehlsweg manuell) ist das Abmelden folgenlos.
+            get_interface(hass).unregister(entry.data[CONF_HEMS_ENTITY_PREFIX])
         await coordinator.adapter.close()
     return unloaded
 
