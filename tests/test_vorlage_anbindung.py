@@ -1,4 +1,4 @@
-"""Tests der Vorlagen-Anbindung: `.skytech/vorlage.json`, AGENTS.md-Blöcke, CI-Fallback.
+"""Tests der Vorlagen-Anbindung: `.skytech/vorlage.json`, AGENTS.md-Blöcke, Weg nach main.
 
 Den inhaltlichen Abgleich mit der Vorlage macht `bin/vorlage-abgleich.py` der Vorlage; hier wird
 nur geprüft, dass die Anbindung formal vollständig ist und die Repo-Ergänzungen erhalten bleiben.
@@ -7,7 +7,6 @@ nur geprüft, dass die Anbindung formal vollständig ist und die Repo-Ergänzung
 from __future__ import annotations
 
 import json
-import os
 import re
 from pathlib import Path
 
@@ -35,21 +34,22 @@ def test_agents_bloecke_je_einmal_start_vor_ende() -> None:
 
 
 def test_keine_offenen_platzhalter() -> None:
-    for rel in ("AGENTS.md", "scripts/ci-fallback.sh"):
-        assert "{{" not in (ROOT / rel).read_text(encoding="utf-8"), rel
+    assert "{{" not in (ROOT / "AGENTS.md").read_text(encoding="utf-8")
 
 
-def test_ci_fallback_ausfuehrbar_mit_arbeitsbranch() -> None:
-    script = ROOT / "scripts" / "ci-fallback.sh"
-    assert os.access(script, os.X_OK)
-    assert 'branch="agent/main"' in script.read_text(encoding="utf-8").splitlines()
+def test_weg_nach_main_ohne_eigene_pruefung_auf_github() -> None:
+    rules = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    assert "ausschließlich im Arbeitsbranch `dev/dev`" in rules
+    assert not (ROOT / "scripts" / "ci-fallback.sh").exists()
+    workflows = {p.name for p in (ROOT / ".github" / "workflows").iterdir()}
+    assert workflows == {"hacs.yml", "hassfest.yml"}
 
 
 def test_repo_ergaenzungen_erhalten() -> None:
     text = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
     ergaenzung = text.split("<!-- vorlage:basis:end -->", 1)[1].split("<!-- vorlage:profil:", 1)[0]
     assert "## Projektspezifische Ergänzungen zu den eisernen Regeln" in ergaenzung
-    for punkt in ("Zu Regel 8, 10 und 11", "Zu Regel 1 (Übergang)", "Zu Regel 16 (Verträge)"):
+    for punkt in ("Zu Regel 8, 10 und 11", "Zu Regel 16 (Verträge)"):
         assert punkt in ergaenzung
     assert "#18BCF2" in ergaenzung
     assert "| [contract/README.md](contract/README.md) |" in text

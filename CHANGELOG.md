@@ -8,6 +8,10 @@ Kategorien: `Hinzugefügt`, `Geändert`, `Veraltet`, `Entfernt`, `Behoben`, `Sic
 
 Einträge werden aus **Nutzersicht** formuliert.
 
+## Weg nach main — 29.12.2026
+
+- **Geändert:** Skytech X prüft jeden Stand und schiebt grüne nach `dev/main`; nach `main` übernimmt sie nur der Repo-Besitzer. Arbeitsbranch ist `dev/dev`. Der Workflow für die Tests und `scripts/ci-fallback.sh` entfallen, HACS und hassfest prüfen weiter auf GitHub.
+
 ## Vorlagen-Anbindung — 14.12.2026
 
 - **Geändert:** Das Projekt ist an die gemeinsame Vorlage angebunden (Profile home-assistant und python). Die Projektregeln stehen jetzt in Vorlagenblöcken plus projektspezifischen Ergänzungen; an der Integration ändert sich nichts.
