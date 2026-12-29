@@ -1,0 +1,16 @@
+{
+  "vertrag": 1,
+  "name": "skytech-hems-wallbox-provider",
+  "typ": "hacs",
+  "repo": "NicoHackl/Skytech-HEMS-Wallbox-Provider",
+  "update": {
+    "art": "ha",
+    "entity": "update.skytech_hems_wallbox_provider_update"
+  },
+  "ha": {
+    "entitaeten": [
+      "update.skytech_hems_wallbox_provider_update"
+    ],
+    "logFilter": "wallbox_provider"
+  }
+}
